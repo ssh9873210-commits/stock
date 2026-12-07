@@ -21,6 +21,16 @@
       <div class="grid" id="grid"></div>
     </section>
   </main>
-  <script type="module" src="js/player.js"></script>
+  <script type="module">
+    import { startPlayer } from './js/player.js';
+    import { store } from './js/store.js';
+    const me = store.get('sg:me');
+    const goHome = (msg) => {
+      store.remove('sg:me');
+      document.body.innerHTML = `<div class="landing"><h1>👋 ${msg}</h1><p><a class="btn" href="index.html">처음 화면으로</a></p></div>`;
+    };
+    if (!me) location.replace('index.html');
+    else startPlayer(me, { onLeave: goHome });
+  </script>
 </body>
 </html>

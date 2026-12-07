@@ -2,11 +2,51 @@
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js';
 
 let transport = null;
+let forced = null;
+
+// 체험판(아티팩트)처럼 한 화면 안에서만 도는 경우 'memory' 로 지정
+export function setTransportMode(mode) { forced = mode; }
 
 export async function getTransport() {
   if (transport) return transport;
-  transport = SUPABASE_URL && SUPABASE_ANON_KEY ? await supabaseTransport() : localTransport();
+  if (forced === 'memory') transport = memoryTransport();
+  else transport = SUPABASE_URL && SUPABASE_ANON_KEY ? await supabaseTransport() : localTransport();
   return transport;
+}
+
+// ---------- 메모리 모드 (한 페이지 안에서 진행자·학생·가상 학생이 함께) ----------
+function memoryTransport() {
+  const games = new Map();
+  const players = new Map(); // code -> Map(nickname -> row)
+  const listeners = new Set();
+  const clone = (v) => JSON.parse(JSON.stringify(v));
+  const emit = (msg) => setTimeout(() => listeners.forEach((l) => l(msg)), 0);
+  const listen = (fn) => { listeners.add(fn); return () => listeners.delete(fn); };
+  const table = (code) => { if (!players.has(code)) players.set(code, new Map()); return players.get(code); };
+  return {
+    mode: 'memory',
+    async createGame(code, state) { if (games.has(code)) return false; games.set(code, clone(state)); return true; },
+    async getGame(code) { return games.has(code) ? clone(games.get(code)) : null; },
+    async setGame(code, state) { games.set(code, clone(state)); emit({ type: 'game', code, state: clone(state) }); },
+    onGame(code, cb) { return listen((m) => { if (m.type === 'game' && m.code === code) cb(clone(m.state)); }); },
+    async getPlayer(code, nickname) { const r = table(code).get(nickname); return r ? clone(r) : null; },
+    async savePlayer(code, nickname, token, data) {
+      const cur = table(code).get(nickname);
+      if (cur && cur.token !== token) return { ok: false, reason: 'taken' };
+      const row = { nickname, token, data: clone(data), updatedAt: Date.now() };
+      table(code).set(nickname, row);
+      emit({ type: 'players', code, row: clone(row) });
+      return { ok: true };
+    },
+    async listPlayers(code) { return [...table(code).values()].map(clone); },
+    onPlayers(code, cb) {
+      return listen((m) => {
+        if (m.type !== 'players' || m.code !== code) return;
+        if (m.row) cb([m.row], false); else cb([...table(code).values()].map(clone), true);
+      });
+    },
+    async deletePlayer(code, nickname) { table(code).delete(nickname); emit({ type: 'players', code }); },
+  };
 }
 
 // ---------- 로컬 모드 ----------

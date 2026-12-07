@@ -102,3 +102,18 @@ export function companyDetailHtml(c, { price, history, dividend, change } = {}) 
 }
 
 export const companyName = (id) => COMPANY_MAP[id]?.name ?? id;
+
+// 브라우저 기본 팝업(alert/confirm) 대신 쓰는 화면 안 대화상자
+export function ask(message, { ok = '확인', cancel = '취소' } = {}) {
+  return new Promise((resolve) => {
+    const m = openModal(`<p style="font-size:18px;margin:8px 0 18px">${esc(message)}</p>
+      <div class="row" style="justify-content:flex-end">
+        ${cancel ? `<button class="btn line" data-a="0">${esc(cancel)}</button>` : ''}
+        <button class="btn" data-a="1">${esc(ok)}</button></div>`, { narrow: true });
+    const bg = document.getElementById('modal');
+    let done = false;
+    const finish = (v) => { if (done) return; done = true; closeModal(); resolve(v); };
+    m.querySelectorAll('[data-a]').forEach((b) => b.addEventListener('click', () => finish(b.dataset.a === '1')));
+    new MutationObserver((_, obs) => { if (!bg.isConnected) { obs.disconnect(); finish(false); } }).observe(document.body, { childList: true });
+  });
+}

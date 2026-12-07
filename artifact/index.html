@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>골드 주식 게임 체험판</title>
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    /* VOICE: 교실 게임, 밝고 또렷하게
+       IDEA: 증권사 앱과 수업용 진행판이 한 화면에
+       PICTURE: 실제로 돌아가는 진행자·학생 화면 자체
+       COLOUR and TYPE: 흰 바탕, 상승 빨강·하락 파랑, 남색 포인트 / 시스템 한글 글꼴
+       LAYOUT: 위쪽 전환 막대, 아래에 선택한 화면 */
+    .switch { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 18px; background: #1c2333; color: #fff; }
+    .switch .brand { font-weight: 800; margin-right: auto; }
+    .switch .brand small { font-weight: 500; opacity: .7; margin-left: 6px; }
+    .switch button { border: 0; border-radius: 999px; min-height: 40px; padding: 6px 16px; font-weight: 700; background: rgba(255,255,255,.12); color: #fff; }
+    .switch button.on { background: #fff; color: #1c2333; }
+    @media (max-width: 600px) { .switch .brand small { display: none; } }
+  </style>
+</head>
+<body>
+  <nav class="switch">
+    <div class="brand">📈 골드 주식 게임 <small>체험판 · 진행자와 학생 화면을 오가며 해 보세요</small></div>
+    <button id="toHost" class="on">🧑‍🏫 진행자 화면</button>
+    <button id="toStudent">🎒 학생 화면</button>
+  </nav>
+
+  <div id="hostView">
+    <header class="topbar" id="htop"></header>
+    <main id="app"></main>
+  </div>
+
+  <div id="studentView" class="hidden">
+    <div id="joinView" class="landing">
+      <form class="panel" id="join" style="max-width:460px;margin:0 auto">
+        <h2>🎒 학생으로 입장하기</h2>
+        <p class="muted" id="joinInfo"></p>
+        <div class="field">
+          <label for="nick">닉네임 (10자 이내)</label>
+          <input id="nick" maxlength="10" autocomplete="off" value="나" required>
+        </div>
+        <div class="err" id="err"></div>
+        <button class="btn big" style="width:100%">입장하기</button>
+      </form>
+    </div>
+    <div id="playView" class="hidden">
+      <header class="topbar" id="top"></header>
+      <main>
+        <section class="panel" id="notice"></section>
+        <section class="panel hidden" id="news"></section>
+        <section id="result" class="hidden"></section>
+        <section class="panel" id="market">
+          <div class="row" style="justify-content:space-between;margin-bottom:6px">
+            <h2 style="margin:0">🏢 기업 목록</h2>
+            <button class="btn sm line" id="typesBtn">👑🛡🚀🎲 유형 설명</button>
+          </div>
+          <div class="tabs" id="tabs"></div>
+          <div class="grid" id="grid"></div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script type="module">
+    import { setTransportMode, getTransport } from './js/net.js';
+    setTransportMode('memory');
+    const { store } = await import('./js/store.js');
+    const { $ } = await import('./js/ui.js');
+    store.remove('sg:host'); // 체험판은 새로고침하면 새로 시작
+    await import('./js/host.js');
+    const { startPlayer } = await import('./js/player.js');
+    const t = await getTransport();
+    let joined = null;
+
+    const show = (who) => {
+      $('#hostView').classList.toggle('hidden', who !== 'host');
+      $('#studentView').classList.toggle('hidden', who !== 'student');
+      $('#toHost').classList.toggle('on', who === 'host');
+      $('#toStudent').classList.toggle('on', who === 'student');
+      if (who === 'student') refreshJoin();
+      window.scrollTo(0, 0);
+    };
+    $('#toHost').onclick = () => show('host');
+    $('#toStudent').onclick = () => show('student');
+
+    async function refreshJoin() {
+      const code = store.get('sg:host')?.code;
+      const game = code ? await t.getGame(code) : null;
+      if (joined && game && joined.code === code) return;
+      joined = null;
+      $('#playView').classList.add('hidden');
+      $('#joinView').classList.remove('hidden');
+      $('#join button').disabled = !game;
+      $('#joinInfo').textContent = game
+        ? `입장 코드 ${code} 게임에 들어가요. 진짜 수업에서는 학생마다 자기 태블릿으로 들어와요.`
+        : '먼저 [🧑‍🏫 진행자 화면]에서 게임을 만들어 주세요.';
+    }
+
+    $('#join').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const err = (m) => { $('#err').textContent = m; };
+      const code = store.get('sg:host')?.code;
+      const game = code ? await t.getGame(code) : null;
+      const nickname = $('#nick').value.trim();
+      if (!game) return err('먼저 진행자 화면에서 게임을 만들어 주세요.');
+      if (!nickname) return err('닉네임을 써 주세요.');
+      if (game.kicked?.includes(nickname)) return err('이 닉네임은 사용할 수 없어요.');
+      const token = `me-${code}`;
+      const existing = await t.getPlayer(code, nickname);
+      if (existing && existing.token !== token) return err('이미 누가 쓰고 있는 닉네임이에요.');
+      err('');
+      joined = { code, nickname, token };
+      $('#joinView').classList.add('hidden');
+      $('#playView').classList.remove('hidden');
+      startPlayer(joined, {
+        onLeave: (msg) => { joined = null; refreshJoin(); err(msg); },
+      });
+    });
+  </script>
+</body>
+</html>

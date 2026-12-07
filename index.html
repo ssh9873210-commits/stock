@@ -35,10 +35,11 @@
   <script type="module">
     import { getTransport } from './js/net.js';
     import { $ } from './js/ui.js';
+    import { store } from './js/store.js';
 
     const params = new URLSearchParams(location.search);
     if (params.get('code')) $('#code').value = params.get('code');
-    const last = JSON.parse(localStorage.getItem('sg:me') || 'null');
+    const last = store.get('sg:me');
     if (last && !params.get('code')) { $('#code').value = last.code; $('#nick').value = last.nickname; }
 
     const t = await getTransport();
@@ -60,11 +61,11 @@
         if (game.kicked?.includes(nickname)) return err('이 닉네임은 사용할 수 없어요. 다른 닉네임을 써 주세요.');
         if (game.phase === 'ended') return err('이미 끝난 게임이에요.');
         const tokenKey = 'sg:token';
-        let token = localStorage.getItem(tokenKey);
-        if (!token) { token = crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2) + Date.now(); localStorage.setItem(tokenKey, token); }
+        let token = store.get(tokenKey);
+        if (!token) { token = crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2) + Date.now(); store.set(tokenKey, token); }
         const existing = await t.getPlayer(code, nickname);
         if (existing && existing.token !== token) return err('이미 누가 쓰고 있는 닉네임이에요. 다른 닉네임을 써 주세요.');
-        localStorage.setItem('sg:me', JSON.stringify({ code, nickname, token }));
+        store.set('sg:me', { code, nickname, token });
         location.href = 'play.html';
       } catch (ex) {
         console.error(ex);

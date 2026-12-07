@@ -5,8 +5,10 @@ import {
   START_GOLD, GRADES, CATEGORIES, scenarioById, computeRound, settle, totalAsset, makeRanking, initialState,
 } from './engine.js';
 import { getTransport } from './net.js';
+import { store } from './store.js';
+import { addBots } from './bots.js';
 import {
-  $, esc, fmt, fmtG, cls, pctText, chgHtml, newsHtml, openModal, closeModal, toast, timeLeft, mmss, companyName,
+  $, esc, fmt, fmtG, cls, pctText, chgHtml, newsHtml, toast, timeLeft, mmss, companyName, ask,
 } from './ui.js';
 
 const t = await getTransport();
@@ -19,7 +21,7 @@ let filter = { cat: 'all', grade: 'all', effects: false };
 let closing = false;
 
 // ---------- 시작: 이어서 하거나 새로 만들기 ----------
-const saved = JSON.parse(localStorage.getItem(HOST_KEY) || 'null');
+const saved = store.get(HOST_KEY);
 if (saved?.code) {
   const s = await t.getGame(saved.code);
   if (s) { state = s; await attach(); }
@@ -34,7 +36,7 @@ async function createGame(opts) {
   }
   if (!ok) { toast('게임을 만들지 못했어요. 다시 시도해 주세요.'); return; }
   state = await t.getGame(code);
-  localStorage.setItem(HOST_KEY, JSON.stringify({ code }));
+  store.set(HOST_KEY, { code });
   selected = [];
   await attach();
   render();
@@ -111,17 +113,17 @@ function recommend() {
   renderMain();
 }
 
-function kick(nickname) {
-  if (!confirm(`'${nickname}' 학생을 내보낼까요? 이 닉네임으로는 다시 들어올 수 없어요.`)) return;
+async function kick(nickname) {
+  if (!(await ask(`'${nickname}' 학생을 내보낼까요? 이 닉네임으로는 다시 들어올 수 없어요.`, { ok: '내보내기' }))) return;
   players.delete(nickname);
   t.deletePlayer(state.code, nickname).catch(console.error);
   update({ kicked: [...state.kicked, nickname] });
 }
 
-function newGame() {
-  if (state && state.phase !== 'ended' && !confirm('진행 중인 게임을 그만두고 새 게임을 만들까요?')) return;
+async function newGame() {
+  if (state && state.phase !== 'ended' && !(await ask('진행 중인 게임을 그만두고 새 게임을 만들까요?', { ok: '새 게임' }))) return;
   unsubPlayers?.();
-  localStorage.removeItem(HOST_KEY);
+  store.remove(HOST_KEY);
   state = null; players = new Map(); selected = [];
   render();
 }
@@ -145,10 +147,10 @@ function render() {
 }
 
 function renderTop() {
-  const mode = t.mode === 'local' ? '<span class="badge gray" title="같은 브라우저의 탭끼리만 연결돼요">로컬 모드</span>' : '<span class="badge green">온라인</span>';
-  if (!state) { $('#top').innerHTML = `<div class="title">🧑‍🏫 진행자</div>${mode}`; return; }
+  const mode = { local: '<span class="badge gray" title="같은 브라우저의 탭끼리만 연결돼요">로컬 모드</span>', memory: '<span class="badge gray">체험판</span>', supabase: '<span class="badge green">온라인</span>' }[t.mode];
+  if (!state) { $('#htop').innerHTML = `<div class="title">🧑‍🏫 진행자</div>${mode}`; return; }
   const phase = { lobby: '대기 중', trading: '매매 중', closed: '마감', result: '결과 발표', ended: '게임 끝' }[state.phase];
-  $('#top').innerHTML = `
+  $('#htop').innerHTML = `
     <div class="title">🧑‍🏫 진행자</div>
     <div class="stat"><b class="num" style="letter-spacing:3px;color:var(--brand)">${state.code}</b><span>입장 코드</span></div>
     <div class="stat"><b>${state.round} / ${state.totalRounds}</b><span>라운드</span></div>
@@ -173,6 +175,7 @@ function renderSetup() {
           <select id="secs"><option value="120">2분</option><option value="150" selected>2분 30초</option><option value="180">3분</option></select></div>
         <button class="btn big" id="create" style="width:100%">게임 만들기</button>
         ${t.mode === 'local' ? '<p class="small muted" style="margin-top:12px">⚠ 로컬 모드예요. 같은 브라우저에서 새 탭으로 학생 화면(index.html)을 열어 시험해 볼 수 있어요.</p>' : ''}
+        ${t.mode === 'memory' ? '<p class="small muted" style="margin-top:12px">체험판이에요. 게임을 만든 뒤 위쪽의 [학생 화면]으로 바꿔 직접 참여해 보세요. 가상 학생도 넣을 수 있어요.</p>' : ''}
       </div>
     </div>`;
   $('#create').onclick = () => createGame({ totalRounds: Number($('#rounds').value), tradeSeconds: Number($('#secs').value) });
@@ -186,15 +189,17 @@ function renderMain() {
     const url = `${location.href.replace(/host\.html.*$/, '')}index.html?code=${state.code}`;
     el.innerHTML = `
       <div class="panel" style="text-align:center">
-        <div class="muted">학생들은 아래 주소로 들어와 입장 코드와 닉네임을 입력해요</div>
+        <div class="muted">${t.mode === 'memory' ? '위쪽 [🎒 학생 화면]을 눌러 학생으로 참여해 보세요' : '학생들은 아래 주소로 들어와 입장 코드와 닉네임을 입력해요'}</div>
         <div class="bigcode">${state.code}</div>
-        <div class="small muted" style="word-break:break-all">${esc(url)}</div>
+        ${t.mode === 'memory' ? '' : `<div class="small muted" style="word-break:break-all">${esc(url)}</div>`}
         <div class="row" style="justify-content:center;margin-top:12px">
           <label>라운드 <select id="rounds">${[6, 7, 8].map((n) => `<option ${n === state.totalRounds ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
           <label>매매 시간 <select id="secs">${[[120, '2분'], [150, '2분 30초'], [180, '3분']].map(([v, l]) => `<option value="${v}" ${v === state.tradeSeconds ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
         </div>
       </div>
+      ${t.mode !== 'supabase' ? `<div class="panel row" style="justify-content:space-between"><span class="muted">🤖 시험용 가상 학생을 넣으면 순위 경쟁을 미리 볼 수 있어요.</span><button class="btn sm ghost" id="bots">가상 학생 5명 넣기</button></div>` : ''}
       ${pickerHtml('1라운드')}`;
+    if ($('#bots')) $('#bots').onclick = async () => { const n = await addBots(t, state.code, 5); toast(`가상 학생 ${n}명이 들어왔어요.`); };
     $('#rounds').onchange = (e) => update({ totalRounds: Number(e.target.value) });
     $('#secs').onchange = (e) => update({ tradeSeconds: Number(e.target.value) });
     bindPicker();
@@ -209,7 +214,7 @@ function renderMain() {
       </div>
       <div class="panel"><h2>📰 라운드 ${state.round} 뉴스</h2><div class="news-list">${news()}</div></div>`;
     $('#ext').onclick = () => update({ deadline: Math.max(state.deadline, Date.now()) + 30000 });
-    $('#closeNow').onclick = () => { if (confirm('지금 매매를 마감할까요?')) closeTrading(); };
+    $('#closeNow').onclick = async () => { if (await ask('지금 매매를 마감할까요?', { ok: '마감' })) closeTrading(); };
   } else if (state.phase === 'closed') {
     const done = [...players.values()].filter((p) => p.data?.closedRound === state.round).length;
     el.innerHTML = `
@@ -229,7 +234,7 @@ function renderMain() {
         ? `<div class="panel" style="text-align:center"><h2>마지막 라운드가 끝났어요</h2><button class="btn big" id="end">🏁 최종 순위 발표</button></div>`
         : `${pickerHtml(`${state.round + 1}라운드`)}
            <div class="panel row" style="justify-content:space-between"><span class="muted">수업 시간이 부족하면 여기서 끝낼 수 있어요.</span><button class="btn line" id="end">🏁 여기서 게임 끝내기</button></div>`}`;
-    $('#end').onclick = () => { if (last || confirm('지금 순위로 게임을 끝낼까요?')) update({ phase: 'ended' }); };
+    $('#end').onclick = async () => { if (last || (await ask('지금 순위로 게임을 끝낼까요?', { ok: '끝내기' }))) { await update({ phase: 'ended' }); window.scrollTo(0, 0); } };
     if (!last) bindPicker();
   } else if (state.phase === 'ended') {
     const r = state.ranking;

@@ -4,26 +4,36 @@ import {
   START_GOLD, LOAN_AMOUNT, LOAN_RATE, scenarioById, settle, stockValue, totalAsset, newPortfolio,
 } from './engine.js';
 import { getTransport } from './net.js';
+import { store } from './store.js';
 import {
   $, esc, fmt, fmtG, cls, pctText, signG, chgHtml, typeBadge, newsHtml, sparkline,
   openModal, closeModal, toast, timeLeft, mmss, companyDetailHtml, companyName,
 } from './ui.js';
 
-const me = JSON.parse(localStorage.getItem('sg:me') || 'null');
-if (!me) { location.replace('index.html'); throw new Error('not joined'); }
-
+// me = { code, nickname, token }. onLeave(메시지): 게임에서 나가야 할 때 호출
+export async function startPlayer(me, { onLeave } = {}) {
 const t = await getTransport();
 let state = await t.getGame(me.code);
-if (!state) { alert('게임을 찾을 수 없어요.'); location.replace('index.html'); throw new Error('no game'); }
+if (!state) { onLeave?.('게임을 찾을 수 없어요.'); return; }
+let alive = true;
+const unsubs = [];
+const leave = (msg) => {
+  if (!alive) return;
+  alive = false;
+  unsubs.forEach((u) => u());
+  clearInterval(tickTimer);
+  closeModal();
+  onLeave?.(msg);
+};
 
 const pfKey = `sg:pf:${me.code}:${me.nickname}`;
-let pf = JSON.parse(localStorage.getItem(pfKey) || 'null');
+let pf = store.get(pfKey);
 if (!pf) {
   const row = await t.getPlayer(me.code, me.nickname);
   pf = row && row.token === me.token ? row.data : newPortfolio();
   if (!row) pf.settledRound = state.round; // 중간에 들어온 학생은 지난 라운드 정산 없음
 }
-const save = () => localStorage.setItem(pfKey, JSON.stringify(pf));
+const save = () => store.set(pfKey, pf);
 let tab = 'all';
 let sending = false;
 
@@ -31,11 +41,7 @@ async function send() {
   save();
   try {
     const r = await t.savePlayer(me.code, me.nickname, me.token, pf);
-    if (!r.ok) {
-      alert('이 닉네임은 다른 기기에서 사용 중이에요. 처음 화면으로 돌아갑니다.');
-      localStorage.removeItem('sg:me');
-      location.replace('index.html');
-    }
+    if (!r.ok) leave('이 닉네임은 다른 기기에서 사용 중이에요. 다른 닉네임으로 들어와 주세요.');
   } catch (e) {
     console.error(e);
     toast('전송에 실패했어요. 다시 시도할게요.');
@@ -48,11 +54,10 @@ const prices = () => state.prices;
 
 // ---------- 상태 변화 처리 ----------
 async function onState(next) {
-  if (!next) return;
+  if (!next || !alive) return;
   state = next;
   if (state.kicked?.includes(me.nickname)) {
-    localStorage.removeItem('sg:me');
-    document.body.innerHTML = '<div class="landing"><h1>👋 게임에서 나가게 되었어요</h1><p>진행자 선생님께 문의하고 다른 닉네임으로 다시 들어와 주세요.</p><a class="btn" href="index.html">처음으로</a></div>';
+    leave('진행자가 게임에서 내보냈어요. 다른 닉네임으로 다시 들어와 주세요.');
     return;
   }
   if (state.phase === 'closed' && pf.closedRound !== state.round && !sending) {
@@ -123,7 +128,7 @@ function tick() {
     el.classList.remove('warn');
   }
 }
-setInterval(tick, 500);
+const tickTimer = setInterval(tick, 500);
 
 function renderNotice() {
   const n = $('#notice');
@@ -238,11 +243,11 @@ function renderMarket() {
 }
 
 // ---------- 이벤트 ----------
-$('#tabs').addEventListener('click', (e) => {
+$('#tabs').onclick = (e) => {
   const b = e.target.closest('[data-tab]');
   if (b) { tab = b.dataset.tab; renderMarket(); }
-});
-$('#grid').addEventListener('click', (e) => {
+};
+$('#grid').onclick = (e) => {
   const b = e.target.closest('[data-act]');
   if (!b) return;
   const c = COMPANY_MAP[b.dataset.id];
@@ -254,7 +259,7 @@ $('#grid').addEventListener('click', (e) => {
   } else {
     showTrade(c, b.dataset.act);
   }
-});
+};
 $('#typesBtn').onclick = () => openModal(`<h2>기업 유형</h2>
   <table>${Object.values(TYPES).map((v) => `<tr><td style="font-size:22px">${v.icon}</td><td><b>${v.label}</b><div class="muted">${esc(v.desc)}</div></td></tr>`).join('')}</table>
   <p class="muted small">같은 뉴스라도 유형에 따라 움직이는 크기가 달라요.</p>`, { narrow: true });
@@ -360,9 +365,11 @@ function showTrade(c, mode) {
 
 // ---------- 시작 ----------
 await send(); // 입장 등록 (재접속이면 내 정보 갱신)
-t.onGame(me.code, onState);
+if (!alive) return;
+unsubs.push(t.onGame(me.code, onState));
 // 실시간 연결이 끊겼다가 돌아올 때를 대비해, 화면이 다시 보이면 상태를 한 번 확인
-document.addEventListener('visibilitychange', async () => {
-  if (document.visibilityState === 'visible') onState(await t.getGame(me.code));
-});
+const onVisible = async () => { if (document.visibilityState === 'visible') onState(await t.getGame(me.code)); };
+document.addEventListener('visibilitychange', onVisible);
+unsubs.push(() => document.removeEventListener('visibilitychange', onVisible));
 onState(state);
+}
