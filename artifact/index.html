@@ -4,13 +4,16 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>골드 주식 게임 체험판</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&display=swap">
   <link rel="stylesheet" href="css/style.css">
   <style>
-    .switch { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 8px 20px; background: #0c1730; color: #fff; border-bottom: 1px solid rgba(242,182,50,.4); }
-    .switch .brand { font-weight: 800; margin-right: auto; }
-    .switch .brand small { font-weight: 500; opacity: .7; margin-left: 6px; }
-    .switch button { border: 0; border-radius: 999px; min-height: 40px; padding: 6px 16px; font-weight: 700; background: rgba(255,255,255,.12); color: #fff; }
-    .switch button.on { background: #f2b632; color: #14213d; }
+    .switch { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 8px 20px; background: #070b1e; color: #fff; }
+    .switch .brand { font-family: var(--game); font-size: 20px; color: var(--gold); margin-right: auto; }
+    .switch .brand small { font-family: system-ui, sans-serif; font-size: 13px; color: #9aa5d1; margin-left: 6px; }
+    .switch button { border: 0; border-radius: 999px; min-height: 40px; padding: 6px 16px; font-family: var(--game); font-size: 17px; background: rgba(255,255,255,.1); color: #fff; }
+    .switch button.on { background: var(--gold); color: #2a1c00; }
     @media (max-width: 600px) { .switch .brand small { display: none; } }
   </style>
 </head>
@@ -41,7 +44,6 @@
     </div>
     <div id="playView" class="hidden">
       <header class="topbar" id="top"></header>
-      <div class="ticker" id="ticker"></div>
       <main>
         <section id="result" class="hidden"></section>
         <div class="play-grid">
@@ -49,6 +51,7 @@
             <section class="panel notice" id="notice"></section>
             <section class="panel hidden" id="news"></section>
             <section class="panel" id="mine"></section>
+            <section class="panel" id="rank"></section>
           </aside>
           <section class="panel" id="market">
             <div class="row" style="justify-content:space-between;margin-bottom:6px">

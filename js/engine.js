@@ -1,6 +1,7 @@
 // 게임 규칙과 주가 계산 (진행자·학생 화면이 함께 사용)
 import { COMPANIES, COMPANY_MAP, TYPES } from './data/companies.js';
 import { SCENARIOS } from './data/scenarios.js';
+import { QUIET } from './data/quiet.js';
 
 export const START_GOLD = 10000;
 export const LOAN_AMOUNT = 3000;
@@ -71,7 +72,13 @@ export function computeRound(state, scenarioIds, rand = Math.random) {
 
     let reason, note = '';
     if (!items.length) {
-      reason = mood ? '큰 뉴스 없이 시장 분위기를 따라 움직였어요.' : '큰 뉴스 없이 조용했어요.';
+      // 뉴스와 관련 없는 기업: 실제 움직인 방향에 맞는 작은 소식으로 설명
+      const real = ((next - old) / old) * 100;
+      const q = QUIET[c.id];
+      reason = real >= 0.5 ? q.up[Math.floor(rand() * q.up.length)]
+        : real <= -0.5 ? q.down[Math.floor(rand() * q.down.length)] : q.flat;
+      if (mood >= 2 && real > 0) note = '시장 전체 분위기도 좋았어요.';
+      else if (mood <= -2 && real < 0) note = '시장 전체 분위기도 가라앉았어요.';
     } else if (res.tie) {
       reason = biggest(items).reason;
       note = '좋은 소식과 나쁜 소식이 비슷하게 맞섰어요.';

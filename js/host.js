@@ -328,7 +328,7 @@ function renderSide() {
     return `<span class="chip ${done ? 'done' : ''}">${done ? '✓ ' : ''}${esc(p.nickname)}${p.data?.loan ? ' 🏦' : ''}<button data-kick="${esc(p.nickname)}" title="내보내기">✕</button></span>`;
   }).join('');
   const ranking = (state.ranking || []).map((r) => `
-    <tr><td>${r.rank <= 3 ? ['🥇', '🥈', '🥉'][r.rank - 1] : r.rank}</td><td>${esc(r.nickname)}</td>
+    <tr><td>${r.rank <= 3 ? ['🥇', '🥈', '🥉'][r.rank - 1] : r.rank}</td><td class="nick" title="${esc(r.nickname)}">${esc(r.nickname)}</td>
     <td class="r num">${fmt(r.total)}</td><td class="r ${cls(r.total - START_GOLD)}">${pctText(((r.total - START_GOLD) / START_GOLD) * 100)}</td></tr>`).join('');
   el.innerHTML = `
     ${state.ranking?.length ? `<div class="panel"><h2>🏆 순위</h2><div style="max-height:420px;overflow:auto">

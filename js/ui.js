@@ -102,15 +102,6 @@ export function companyDetailHtml(c, { price, history, dividend, change } = {}) 
 
 export const companyName = (id) => COMPANY_MAP[id]?.name ?? id;
 
-// 시세 전광판: 같은 내용을 두 번 이어 붙여 끊김 없이 흐르게 함
-export function tickerHtml(prices, changes) {
-  const items = Object.values(COMPANY_MAP).map((c) => {
-    const pct = changes?.[c.id]?.pct;
-    const mark = pct === undefined ? '' : `<span class="${cls(pct)}">${pct > 0 ? '▲' : pct < 0 ? '▼' : '–'} ${Math.abs(pct).toFixed(1)}%</span>`;
-    return `<span><b>${esc(c.name)}</b> ${fmt(prices[c.id])} G ${mark}</span>`;
-  }).join('');
-  return `<div class="track" aria-hidden="true">${items}${items}</div>`;
-}
 
 // 브라우저 기본 팝업(alert/confirm) 대신 쓰는 화면 안 대화상자
 export function ask(message, { ok = '확인', cancel = '취소' } = {}) {

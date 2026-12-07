@@ -6,7 +6,7 @@ import {
 import { getTransport } from './net.js';
 import { store } from './store.js';
 import {
-  $, esc, fmt, fmtG, cls, pctText, signG, chgHtml, typeBadge, newsHtml, tickerHtml,
+  $, esc, fmt, fmtG, cls, pctText, signG, chgHtml, typeBadge, newsHtml,
   openModal, closeModal, toast, timeLeft, mmss, companyDetailHtml, companyName,
 } from './ui.js';
 
@@ -83,7 +83,7 @@ function render() {
   renderNotice();
   renderNews();
   renderMine();
-  renderTicker();
+  renderRank();
   renderResult();
   renderMarket();
 }
@@ -92,6 +92,7 @@ function renderTop() {
   const p = prices();
   const sv = stockValue(pf.holdings, p);
   const total = totalAsset(pf, p);
+  const myRank = (state.ranking || []).find((r) => r.nickname === me.nickname);
   const phaseBadge = {
     lobby: '<span class="badge gray">시작 전</span>',
     trading: '<span class="badge red">매매 중</span>',
@@ -110,6 +111,7 @@ function renderTop() {
     <div class="stat"><b class="num ${pf.gold < 0 ? 'down' : ''}">${fmtG(pf.gold)}</b><span>💰 골드</span></div>
     <div class="stat"><b class="num">${fmtG(sv)}</b><span>📦 주식 평가액</span></div>
     <div class="stat"><b class="num ${cls(total - START_GOLD)}">${fmtG(total)}</b><span>🏆 총자산 (${pctText(((total - START_GOLD) / START_GOLD) * 100)})</span></div>
+    ${myRank ? `<div class="stat"><b class="gold">${myRank.rank}등</b><span>🏅 내 순위 / ${state.ranking.length}명</span></div>` : ''}
     ${loanBtn}
     <button class="btn sm line" id="helpBtn">❓ 용어</button>`;
   $('#helpBtn').onclick = showGlossary;
@@ -146,9 +148,36 @@ function renderNotice() {
   n.innerHTML = `<h2 style="margin:0 0 4px">${msg[0]}</h2><div class="muted">${msg[1]}</div>`;
 }
 
-function renderTicker() {
-  const el = $('#ticker');
-  if (el) el.innerHTML = tickerHtml(prices(), state.changes);
+// 순위는 라운드 결과 때만 계산되므로, 매매 중에는 지난 라운드 기준 순위를 보여 줌
+function rankRowsHtml(limit) {
+  const ranking = state.ranking || [];
+  const mine = ranking.find((r) => r.nickname === me.nickname);
+  const top = ranking.slice(0, limit);
+  const list = mine && !top.includes(mine) ? [...top, mine] : top;
+  return list.map((r) => `
+    <tr class="${r.nickname === me.nickname ? 'me' : ''}">
+      <td>${r.rank <= 3 ? ['🥇', '🥈', '🥉'][r.rank - 1] : r.rank}</td>
+      <td class="nick" title="${esc(r.nickname)}">${esc(r.nickname)}</td>
+      <td class="r num">${fmtG(r.total)}</td>
+      <td class="r ${cls(r.total - START_GOLD)}">${pctText(((r.total - START_GOLD) / START_GOLD) * 100)}</td>
+    </tr>`).join('');
+}
+
+function renderRank() {
+  const el = $('#rank');
+  if (!el) return;
+  const hide = state.phase === 'result' || state.phase === 'ended'; // 결과 화면에 이미 순위가 있음
+  el.classList.toggle('hidden', hide);
+  if (hide) return;
+  const has = state.ranking?.length;
+  const lastRound = state.phase === 'trading' || state.phase === 'closed' ? state.round - 1 : state.round;
+  el.innerHTML = `<h2>🏆 순위 ${has ? `<small class="muted">${lastRound}라운드 결과 기준</small>` : ''}</h2>
+    ${has ? `<table><tbody>${rankRowsHtml(5)}</tbody></table>
+      ${state.ranking.length > 5 ? '<button class="btn sm line" id="allRank" style="width:100%;margin-top:8px">전체 순위 보기</button>' : ''}`
+    : '<div class="muted">첫 라운드 결과가 나오면 순위가 보여요.</div>'}`;
+  const b = el.querySelector('#allRank');
+  if (b) b.onclick = () => openModal(`<h2>🏆 전체 순위</h2><p class="muted small">${lastRound}라운드 결과 기준</p>
+    <table><thead><tr><th>순위</th><th>닉네임</th><th class="r">총자산</th><th class="r">수익률</th></tr></thead><tbody>${rankRowsHtml(999)}</tbody></table>`, { narrow: true });
 }
 
 function renderMine() {
@@ -205,7 +234,7 @@ function renderResult() {
   const rankRows = [...top, ...(showMe ? [mine] : [])].map((r) => `
     <tr class="${r.nickname === me.nickname ? 'me' : ''}">
       <td>${r.rank <= 3 ? ['🥇', '🥈', '🥉'][r.rank - 1] : r.rank}</td>
-      <td>${esc(r.nickname)}</td>
+      <td class="nick" title="${esc(r.nickname)}">${esc(r.nickname)}</td>
       <td class="r num">${fmtG(r.total)}</td>
       <td class="r ${cls(r.total - START_GOLD)}">${pctText(((r.total - START_GOLD) / START_GOLD) * 100)}</td>
     </tr>`).join('');
@@ -246,7 +275,7 @@ function renderMarket() {
     const value = q * p[c.id];
     const profit = value - (pf.cost[c.id] || 0);
     const div = state.dividends[c.id];
-    return `<div class="card ${q ? 'owned' : ''}">
+    return `<div class="card r-${c.type} ${q ? 'owned' : ''}">
       <div class="head">
         <div class="name">${esc(c.name)} <small>(${esc(c.country)})</small></div>
         <button class="info-btn" data-act="info" data-id="${c.id}">기업 정보 ›</button>
