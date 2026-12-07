@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>골드 주식 게임 - 학생</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="topbar" id="top"></header>
+  <main>
+    <section class="panel" id="notice"></section>
+    <section class="panel hidden" id="news"></section>
+    <section id="result" class="hidden"></section>
+    <section class="panel" id="market">
+      <div class="row" style="justify-content:space-between;margin-bottom:6px">
+        <h2 style="margin:0">🏢 기업 목록</h2>
+        <button class="btn sm line" id="typesBtn">👑🛡🚀🎲 유형 설명</button>
+      </div>
+      <div class="tabs" id="tabs"></div>
+      <div class="grid" id="grid"></div>
+    </section>
+  </main>
+  <script type="module" src="js/player.js"></script>
+</body>
+</html>

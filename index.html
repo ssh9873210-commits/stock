@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>골드 주식 게임</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="landing">
+    <h1>📈 골드 주식 게임</h1>
+    <p class="muted">뉴스를 읽고, 어떤 기업이 오르고 내릴지 판단해 보세요. 모두 10,000 G로 시작해요.</p>
+    <div class="cards">
+      <form class="panel" id="join">
+        <h2>🎒 학생 입장</h2>
+        <div class="field">
+          <label for="code">입장 코드 (6자리)</label>
+          <input id="code" class="code-input" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="000000" required>
+        </div>
+        <div class="field">
+          <label for="nick">닉네임 (10자 이내)</label>
+          <input id="nick" maxlength="10" autocomplete="off" placeholder="예: 주식왕" required>
+        </div>
+        <div class="err" id="err"></div>
+        <button class="btn big" style="width:100%">입장하기</button>
+      </form>
+      <div class="panel">
+        <h2>🧑‍🏫 진행자</h2>
+        <p class="muted">게임을 만들고 입장 코드를 학생들에게 알려 주세요. 라운드마다 뉴스를 고르고, 매매를 마감하고, 순위를 발표해요.</p>
+        <a class="btn big ghost" style="width:100%;text-decoration:none" href="host.html">진행자 화면 열기</a>
+        <p class="small muted" id="mode" style="margin-top:14px"></p>
+      </div>
+    </div>
+  </div>
+  <script type="module">
+    import { getTransport } from './js/net.js';
+    import { $ } from './js/ui.js';
+
+    const params = new URLSearchParams(location.search);
+    if (params.get('code')) $('#code').value = params.get('code');
+    const last = JSON.parse(localStorage.getItem('sg:me') || 'null');
+    if (last && !params.get('code')) { $('#code').value = last.code; $('#nick').value = last.nickname; }
+
+    const t = await getTransport();
+    $('#mode').textContent = t.mode === 'local'
+      ? '⚠ 로컬 모드: 같은 브라우저의 탭끼리만 연결돼요 (혼자 시험용). Supabase를 연결하면 여러 기기에서 함께할 수 있어요.'
+      : '🟢 온라인 모드 (Supabase 연결됨)';
+
+    $('#join').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const code = $('#code').value.trim();
+      const nickname = $('#nick').value.trim();
+      const err = (m) => { $('#err').textContent = m; };
+      if (!/^\d{6}$/.test(code)) return err('입장 코드는 숫자 6자리예요.');
+      if (!nickname || nickname.length > 10) return err('닉네임을 1~10자로 써 주세요.');
+      err('확인 중...');
+      try {
+        const game = await t.getGame(code);
+        if (!game) return err('없는 입장 코드예요. 다시 확인해 주세요.');
+        if (game.kicked?.includes(nickname)) return err('이 닉네임은 사용할 수 없어요. 다른 닉네임을 써 주세요.');
+        if (game.phase === 'ended') return err('이미 끝난 게임이에요.');
+        const tokenKey = 'sg:token';
+        let token = localStorage.getItem(tokenKey);
+        if (!token) { token = crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2) + Date.now(); localStorage.setItem(tokenKey, token); }
+        const existing = await t.getPlayer(code, nickname);
+        if (existing && existing.token !== token) return err('이미 누가 쓰고 있는 닉네임이에요. 다른 닉네임을 써 주세요.');
+        localStorage.setItem('sg:me', JSON.stringify({ code, nickname, token }));
+        location.href = 'play.html';
+      } catch (ex) {
+        console.error(ex);
+        err('연결에 실패했어요. 잠시 후 다시 시도해 주세요.');
+      }
+    });
+  </script>
+</body>
+</html>

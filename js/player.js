@@ -1,0 +1,368 @@
+// 학생 화면
+import { COMPANIES, COMPANY_MAP, TYPES, GLOSSARY } from './data/companies.js';
+import {
+  START_GOLD, LOAN_AMOUNT, LOAN_RATE, scenarioById, settle, stockValue, totalAsset, newPortfolio,
+} from './engine.js';
+import { getTransport } from './net.js';
+import {
+  $, esc, fmt, fmtG, cls, pctText, signG, chgHtml, typeBadge, newsHtml, sparkline,
+  openModal, closeModal, toast, timeLeft, mmss, companyDetailHtml, companyName,
+} from './ui.js';
+
+const me = JSON.parse(localStorage.getItem('sg:me') || 'null');
+if (!me) { location.replace('index.html'); throw new Error('not joined'); }
+
+const t = await getTransport();
+let state = await t.getGame(me.code);
+if (!state) { alert('게임을 찾을 수 없어요.'); location.replace('index.html'); throw new Error('no game'); }
+
+const pfKey = `sg:pf:${me.code}:${me.nickname}`;
+let pf = JSON.parse(localStorage.getItem(pfKey) || 'null');
+if (!pf) {
+  const row = await t.getPlayer(me.code, me.nickname);
+  pf = row && row.token === me.token ? row.data : newPortfolio();
+  if (!row) pf.settledRound = state.round; // 중간에 들어온 학생은 지난 라운드 정산 없음
+}
+const save = () => localStorage.setItem(pfKey, JSON.stringify(pf));
+let tab = 'all';
+let sending = false;
+
+async function send() {
+  save();
+  try {
+    const r = await t.savePlayer(me.code, me.nickname, me.token, pf);
+    if (!r.ok) {
+      alert('이 닉네임은 다른 기기에서 사용 중이에요. 처음 화면으로 돌아갑니다.');
+      localStorage.removeItem('sg:me');
+      location.replace('index.html');
+    }
+  } catch (e) {
+    console.error(e);
+    toast('전송에 실패했어요. 다시 시도할게요.');
+    setTimeout(send, 3000);
+  }
+}
+
+const canTrade = () => state.phase === 'trading' && timeLeft(state.deadline) > 0;
+const prices = () => state.prices;
+
+// ---------- 상태 변화 처리 ----------
+async function onState(next) {
+  if (!next) return;
+  state = next;
+  if (state.kicked?.includes(me.nickname)) {
+    localStorage.removeItem('sg:me');
+    document.body.innerHTML = '<div class="landing"><h1>👋 게임에서 나가게 되었어요</h1><p>진행자 선생님께 문의하고 다른 닉네임으로 다시 들어와 주세요.</p><a class="btn" href="index.html">처음으로</a></div>';
+    return;
+  }
+  if (state.phase === 'closed' && pf.closedRound !== state.round && !sending) {
+    sending = true;
+    closeModal();
+    pf.closedRound = state.round;
+    await send();
+    sending = false;
+  }
+  if ((state.phase === 'result' || state.phase === 'ended') && pf.settledRound < state.round) {
+    const s = settle(pf, state.dividends, state.special);
+    pf.gold = s.gold;
+    pf.settledRound = state.round;
+    pf.lastSettle = { round: state.round, div: s.div, interest: s.interest, detail: s.detail };
+    save();
+  }
+  render();
+}
+
+// ---------- 그리기 ----------
+function render() {
+  renderTop();
+  renderNotice();
+  renderNews();
+  renderResult();
+  renderMarket();
+}
+
+function renderTop() {
+  const p = prices();
+  const sv = stockValue(pf.holdings, p);
+  const total = totalAsset(pf, p);
+  const phaseBadge = {
+    lobby: '<span class="badge gray">시작 전</span>',
+    trading: '<span class="badge red">매매 중</span>',
+    closed: '<span class="badge gray">마감</span>',
+    result: '<span class="badge green">결과 발표</span>',
+    ended: '<span class="badge">게임 끝</span>',
+  }[state.phase];
+  const loanBtn = state.loanEnabled || pf.loan > 0
+    ? `<button class="btn sm ${pf.loan ? 'danger' : 'ghost'}" id="loanBtn">🏦 ${pf.loan ? `대출 중 ${fmtG(pf.loan)}` : '대출'}</button>` : '';
+  $('#top').innerHTML = `
+    <div class="title">📈 ${esc(me.nickname)}</div>
+    <div class="stat"><b>${state.round ? `${state.round} / ${state.totalRounds}` : '-'}</b><span>라운드</span></div>
+    ${phaseBadge}
+    <div class="timer" id="timer"></div>
+    <div class="spacer"></div>
+    <div class="stat"><b class="num ${pf.gold < 0 ? 'down' : ''}">${fmtG(pf.gold)}</b><span>💰 골드</span></div>
+    <div class="stat"><b class="num">${fmtG(sv)}</b><span>📦 주식 평가액</span></div>
+    <div class="stat"><b class="num ${cls(total - START_GOLD)}">${fmtG(total)}</b><span>🏆 총자산 (${pctText(((total - START_GOLD) / START_GOLD) * 100)})</span></div>
+    ${loanBtn}
+    <button class="btn sm line" id="helpBtn">❓ 용어</button>`;
+  $('#helpBtn').onclick = showGlossary;
+  if ($('#loanBtn')) $('#loanBtn').onclick = showLoan;
+  tick();
+}
+
+function tick() {
+  const el = $('#timer');
+  if (!el) return;
+  if (state.phase === 'trading') {
+    const s = timeLeft(state.deadline);
+    el.textContent = `⏱ ${mmss(s)}`;
+    el.classList.toggle('warn', s <= 10);
+    if (s === 0 && !el.dataset.locked) { el.dataset.locked = '1'; renderMarket(); renderNotice(); }
+  } else {
+    el.textContent = '';
+    el.classList.remove('warn');
+  }
+}
+setInterval(tick, 500);
+
+function renderNotice() {
+  const n = $('#notice');
+  const msg = {
+    lobby: ['⏳ 게임 시작을 기다리고 있어요', '기업 카드의 [자세히]를 눌러 어떤 회사인지 미리 살펴보세요. 시작하면 뉴스가 나와요.'],
+    trading: canTrade()
+      ? ['📰 뉴스를 읽고 사고팔아 보세요!', '지금 가격은 <b>뉴스가 반영되기 전</b> 가격이에요. 마감되면 뉴스에 따라 가격이 바뀌어요.']
+      : ['⏰ 시간이 끝났어요', '곧 마감돼요. 잠시만 기다려 주세요.'],
+    closed: ['🔒 마감! 결과를 계산하고 있어요', '가격이 어떻게 바뀔지 예상해 보세요.'],
+    result: ['📊 이번 라운드 결과', state.round >= state.totalRounds ? '곧 최종 순위가 발표돼요.' : '다음 뉴스를 기다려 주세요. 아래에서 결과와 해설을 확인해 보세요.'],
+    ended: ['🏁 게임이 끝났어요!', '모두 수고했어요. 최종 순위를 확인해 보세요.'],
+  }[state.phase];
+  n.innerHTML = `<h2 style="margin:0 0 4px">${msg[0]}</h2><div class="muted">${msg[1]}</div>`;
+}
+
+function renderNews() {
+  const el = $('#news');
+  if (!state.scenarioIds?.length || state.phase === 'lobby') { el.classList.add('hidden'); return; }
+  el.classList.remove('hidden');
+  el.innerHTML = `<h2>📰 라운드 ${state.round} 뉴스</h2>
+    <div class="news-list">${state.scenarioIds.map((id) => newsHtml(scenarioById(id))).join('')}</div>`;
+}
+
+function renderResult() {
+  const el = $('#result');
+  if (state.phase !== 'result' && state.phase !== 'ended') { el.classList.add('hidden'); return; }
+  el.classList.remove('hidden');
+  const p = prices();
+  const total = totalAsset(pf, p);
+  const ranking = state.ranking || [];
+  const mine = ranking.find((r) => r.nickname === me.nickname);
+  const ls = pf.lastSettle?.round === state.round ? pf.lastSettle : null;
+
+  const divLines = ls?.detail?.length
+    ? ls.detail.map((d) => `<div>${esc(companyName(d.id))} ${d.qty}주 × ${d.per} G = <b class="up">+${fmt(d.amount)} G</b></div>`).join('')
+    : '<div class="muted">받은 배당이 없어요. 배당을 주는 주식을 가지고 있으면 매 라운드 받을 수 있어요.</div>';
+
+  const rows = COMPANIES.map((c) => ({ c, ch: state.changes[c.id] || {} }))
+    .sort((a, b) => (b.ch.pct ?? 0) - (a.ch.pct ?? 0))
+    .map(({ c, ch }) => `<tr>
+      <td><b>${esc(c.name)}</b> ${pf.holdings[c.id] ? '⭐' : ''}<div class="small muted">${TYPES[c.type].icon} ${TYPES[c.type].label}</div></td>
+      <td class="r">${chgHtml(ch.pct)}</td>
+      <td class="r num">${fmtG(p[c.id])}</td>
+      <td>${esc(ch.reason || '')}${ch.note ? `<div class="small muted">↔ ${esc(ch.note)}</div>` : ''}</td>
+    </tr>`).join('');
+
+  const top = ranking.slice(0, 10);
+  const showMe = mine && !top.includes(mine);
+  const rankRows = [...top, ...(showMe ? [mine] : [])].map((r) => `
+    <tr class="${r.nickname === me.nickname ? 'me' : ''}">
+      <td>${r.rank <= 3 ? ['🥇', '🥈', '🥉'][r.rank - 1] : r.rank}</td>
+      <td>${esc(r.nickname)}</td>
+      <td class="r num">${fmtG(r.total)}</td>
+      <td class="r ${cls(r.total - START_GOLD)}">${pctText(((r.total - START_GOLD) / START_GOLD) * 100)}</td>
+    </tr>`).join('');
+
+  const ended = state.phase === 'ended';
+  el.innerHTML = `
+    <div class="panel">
+      <h2>${ended ? '🏁 최종 결과' : `📊 라운드 ${state.round} 결과`}</h2>
+      <div class="kv">
+        <div><span>내 순위</span><b>${mine ? `${mine.rank}등 / ${ranking.length}명` : '-'}</b></div>
+        <div><span>총자산</span><b class="num ${cls(total - START_GOLD)}">${fmtG(total)}</b></div>
+        <div><span>수익률</span><b class="${cls(total - START_GOLD)}">${pctText(((total - START_GOLD) / START_GOLD) * 100)}</b></div>
+        <div><span>💰 받은 배당</span><b class="up">${ls ? signG(ls.div) : '0 G'}</b></div>
+        ${ls?.interest ? `<div><span>🏦 대출 이자</span><b class="down">${signG(-ls.interest)}</b></div>` : ''}
+        <div><span>🌫 시장 분위기</span><b class="${cls(state.mood)}">${pctText(state.mood || 0)}</b></div>
+      </div>
+      <h3 style="margin:14px 0 6px">💰 배당 내역</h3>${divLines}
+      ${state.divNews?.length ? `<div style="margin-top:8px">${state.divNews.map((d) => `<div>📢 ${esc(d)}</div>`).join('')}</div>` : ''}
+    </div>
+    <div class="host-layout">
+      <div class="panel"><h2>📈 기업별 결과와 해설</h2>
+        <table><thead><tr><th>기업</th><th class="r">변동</th><th class="r">새 가격</th><th>왜 그럴까?</th></tr></thead><tbody>${rows}</tbody></table>
+      </div>
+      <div class="panel"><h2>🏆 순위</h2>
+        <table><thead><tr><th>순위</th><th>닉네임</th><th class="r">총자산</th><th class="r">수익률</th></tr></thead><tbody>${rankRows || '<tr><td colspan="4" class="muted">순위 계산 중</td></tr>'}</tbody></table>
+      </div>
+    </div>`;
+}
+
+function renderMarket() {
+  const tabs = [['all', '전체'], ['mine', '⭐ 내 주식'], ...Object.entries(TYPES).map(([k, v]) => [k, `${v.icon} ${v.label}`])];
+  $('#tabs').innerHTML = tabs.map(([k, l]) => `<button class="tab ${tab === k ? 'on' : ''}" data-tab="${k}">${l}</button>`).join('');
+  const p = prices();
+  const trade = canTrade();
+  const list = COMPANIES.filter((c) => tab === 'all' || (tab === 'mine' ? pf.holdings[c.id] > 0 : c.type === tab));
+  $('#grid').innerHTML = list.map((c) => {
+    const q = pf.holdings[c.id] || 0;
+    const value = q * p[c.id];
+    const profit = value - (pf.cost[c.id] || 0);
+    const div = state.dividends[c.id];
+    return `<div class="card ${q ? 'owned' : ''}">
+      <div class="head">
+        <div><div class="name">${c.flag} ${esc(c.name)}</div><div class="sector">${esc(c.sector)}</div></div>
+        ${typeBadge(c.type)}
+      </div>
+      <div class="kw">${c.keywords.map((k) => `<span>#${esc(k)}</span>`).join('')}</div>
+      <div class="price-row">
+        <div><div class="price num">${fmtG(p[c.id])}</div>${chgHtml(state.changes[c.id]?.pct)}</div>
+        ${sparkline(state.history[c.id])}
+      </div>
+      <div class="small muted">배당 ${div ? `1주당 ${div} G` : '없음'}</div>
+      ${q ? `<div class="own">보유 ${fmt(q)}주 · 평가 ${fmtG(value)} · <span class="${cls(profit)}">${signG(profit)}</span></div>` : ''}
+      <div class="actions">
+        <button class="btn sm buy" data-act="buy" data-id="${c.id}" ${trade ? '' : 'disabled'}>사기</button>
+        <button class="btn sm sell" data-act="sell" data-id="${c.id}" ${trade && q ? '' : 'disabled'}>팔기</button>
+        <button class="btn sm line" data-act="info" data-id="${c.id}">자세히</button>
+      </div>
+    </div>`;
+  }).join('') || '<div class="muted">아직 가진 주식이 없어요.</div>';
+}
+
+// ---------- 이벤트 ----------
+$('#tabs').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-tab]');
+  if (b) { tab = b.dataset.tab; renderMarket(); }
+});
+$('#grid').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-act]');
+  if (!b) return;
+  const c = COMPANY_MAP[b.dataset.id];
+  if (b.dataset.act === 'info') {
+    openModal(companyDetailHtml(c, {
+      price: state.prices[c.id], history: state.history[c.id],
+      dividend: state.dividends[c.id], change: state.changes[c.id]?.pct,
+    }));
+  } else {
+    showTrade(c, b.dataset.act);
+  }
+});
+$('#typesBtn').onclick = () => openModal(`<h2>기업 유형</h2>
+  <table>${Object.values(TYPES).map((v) => `<tr><td style="font-size:22px">${v.icon}</td><td><b>${v.label}</b><div class="muted">${esc(v.desc)}</div></td></tr>`).join('')}</table>
+  <p class="muted small">같은 뉴스라도 유형에 따라 움직이는 크기가 달라요.</p>`, { narrow: true });
+
+function showGlossary() {
+  openModal(`<h2>❓ 용어 풀이</h2><table>${GLOSSARY.map(([k, v]) => `<tr><td><b>${k}</b></td><td>${esc(v)}</td></tr>`).join('')}</table>`, { narrow: true });
+}
+
+function showLoan() {
+  const interest = Math.round(LOAN_AMOUNT * LOAN_RATE);
+  const trade = canTrade();
+  const m = openModal(`<h2>🏦 대출</h2>
+    <p>은행에서 <b>${fmtG(LOAN_AMOUNT)}</b>을 빌릴 수 있어요. 게임에서 <b>한 번만</b> 빌릴 수 있어요.</p>
+    <ul>
+      <li>매 라운드 마감 때 이자 <b>${fmtG(interest)}</b> (${LOAN_RATE * 100}%)가 골드에서 빠져요.</li>
+      <li>매매 시간에 언제든 원금 ${fmtG(LOAN_AMOUNT)}을 갚을 수 있어요.</li>
+      <li>순위를 매길 때는 갚지 않은 빚을 총자산에서 빼요.</li>
+    </ul>
+    <div class="err" id="loanErr"></div>
+    <div class="row">
+      ${pf.loan
+        ? `<button class="btn" id="repay" ${trade ? '' : 'disabled'}>${fmtG(pf.loan)} 갚기</button>`
+        : `<button class="btn" id="borrow" ${trade && !pf.loanUsed && state.loanEnabled ? '' : 'disabled'}>${fmtG(LOAN_AMOUNT)} 빌리기</button>`}
+    </div>
+    ${!trade ? '<p class="muted small">매매 시간에만 빌리거나 갚을 수 있어요.</p>' : ''}
+    ${pf.loanUsed && !pf.loan ? '<p class="muted small">이미 한 번 빌렸다가 갚았어요.</p>' : ''}`, { narrow: true });
+  m.querySelector('#borrow')?.addEventListener('click', () => {
+    if (!canTrade() || pf.loan || pf.loanUsed || !state.loanEnabled) return;
+    pf.gold += LOAN_AMOUNT; pf.loan = LOAN_AMOUNT; pf.loanUsed = true;
+    save(); closeModal(); toast(`${fmtG(LOAN_AMOUNT)}을 빌렸어요.`); render();
+  });
+  m.querySelector('#repay')?.addEventListener('click', () => {
+    if (!canTrade()) return;
+    if (pf.gold < pf.loan) { m.querySelector('#loanErr').textContent = '골드가 모자라요. 주식을 팔아서 골드를 마련해 보세요.'; return; }
+    pf.gold -= pf.loan; pf.loan = 0;
+    save(); closeModal(); toast('대출을 모두 갚았어요!'); render();
+  });
+}
+
+function showTrade(c, mode) {
+  const price = state.prices[c.id];
+  const own = () => pf.holdings[c.id] || 0;
+  const maxQty = () => (mode === 'buy' ? Math.max(0, Math.floor(pf.gold / price)) : own());
+  const m = openModal(`
+    <h2>${c.flag} ${esc(c.name)}</h2>
+    <div class="muted">현재가 <b class="num">${fmtG(price)}</b> · 보유 ${fmt(own())}주 · 내 골드 ${fmtG(pf.gold)}</div>
+    <div class="seg"><button data-m="buy" class="buy">사기</button><button data-m="sell" class="sell">팔기</button></div>
+    <div class="qty">
+      <button class="btn line" data-d="-10">−10</button>
+      <button class="btn line" data-d="-1">−1</button>
+      <input id="q" type="number" min="0" inputmode="numeric" value="1">
+      <button class="btn line" data-d="1">+1</button>
+      <button class="btn line" data-d="10">+10</button>
+      <button class="btn ghost" data-d="max">최대</button>
+    </div>
+    <div id="sum" style="font-size:18px;margin-bottom:12px"></div>
+    <div class="err" id="tErr"></div>
+    <button class="btn big" id="go" style="width:100%"></button>`, { narrow: true });
+  const q = m.querySelector('#q');
+  const update = () => {
+    m.querySelectorAll('[data-m]').forEach((b) => b.classList.toggle('on', b.dataset.m === mode));
+    let n = Math.max(0, Math.floor(Number(q.value) || 0));
+    if (n > maxQty()) n = maxQty();
+    if (String(n) !== q.value) q.value = n;
+    const amt = n * price;
+    m.querySelector('#sum').innerHTML = mode === 'buy'
+      ? `${fmt(n)}주 × ${fmtG(price)} = <b class="up">${fmtG(amt)}</b> 사용 <span class="muted small">(남는 골드 ${fmtG(pf.gold - amt)})</span>`
+      : `${fmt(n)}주 × ${fmtG(price)} = <b class="down">${fmtG(amt)}</b> 받음`;
+    const go = m.querySelector('#go');
+    go.textContent = mode === 'buy' ? `${fmt(n)}주 사기` : `${fmt(n)}주 팔기`;
+    go.className = `btn big ${mode}`;
+    go.disabled = n <= 0;
+    m.querySelector('#tErr').textContent = maxQty() === 0
+      ? (mode === 'buy' ? '골드가 모자라서 살 수 없어요.' : '가진 주식이 없어요.') : '';
+  };
+  m.querySelectorAll('[data-m]').forEach((b) => b.addEventListener('click', () => { mode = b.dataset.m; q.value = 1; update(); }));
+  m.querySelectorAll('[data-d]').forEach((b) => b.addEventListener('click', () => {
+    q.value = b.dataset.d === 'max' ? maxQty() : (Number(q.value) || 0) + Number(b.dataset.d);
+    update();
+  }));
+  q.addEventListener('input', update);
+  m.querySelector('#go').addEventListener('click', () => {
+    if (!canTrade()) { toast('지금은 사고팔 수 없어요.'); closeModal(); return; }
+    const n = Math.floor(Number(q.value) || 0);
+    if (n <= 0 || n > maxQty()) return;
+    if (mode === 'buy') {
+      pf.gold -= n * price;
+      pf.holdings[c.id] = own() + n;
+      pf.cost[c.id] = (pf.cost[c.id] || 0) + n * price;
+      toast(`${c.name} ${fmt(n)}주를 샀어요.`);
+    } else {
+      const before = own();
+      pf.cost[c.id] = Math.round((pf.cost[c.id] || 0) * (1 - n / before));
+      pf.holdings[c.id] = before - n;
+      if (!pf.holdings[c.id]) { delete pf.holdings[c.id]; delete pf.cost[c.id]; }
+      pf.gold += n * price;
+      toast(`${c.name} ${fmt(n)}주를 팔았어요.`);
+    }
+    save(); closeModal(); render();
+  });
+  update();
+}
+
+// ---------- 시작 ----------
+await send(); // 입장 등록 (재접속이면 내 정보 갱신)
+t.onGame(me.code, onState);
+// 실시간 연결이 끊겼다가 돌아올 때를 대비해, 화면이 다시 보이면 상태를 한 번 확인
+document.addEventListener('visibilitychange', async () => {
+  if (document.visibilityState === 'visible') onState(await t.getGame(me.code));
+});
+onState(state);
