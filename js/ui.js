@@ -21,7 +21,7 @@ export function chgHtml(pct) {
 
 export function typeBadge(type) {
   const t = TYPES[type];
-  return `<span class="badge gray" title="${esc(t.desc)}">${t.icon} ${t.label}</span>`;
+  return `<span class="badge t-${type}" title="${esc(t.desc)}">${t.icon} ${t.label}</span>`;
 }
 
 export function newsHtml(s, big = false) {
@@ -85,10 +85,9 @@ export function companyDetailHtml(c, { price, history, dividend, change } = {}) 
   const list = (arr) => `<ul>${arr.map(([h, b]) => `<li><b>${esc(h)}</b>${esc(b)}</li>`).join('')}</ul>`;
   return `
     <div class="row" style="gap:8px">${typeBadge(c.type)}<span class="muted small">${esc(t.desc)}</span></div>
-    <h2>${c.flag} ${esc(c.name)}</h2>
-    <div class="muted">${esc(c.sector)} · ${esc(c.country)}</div>
+    <h2>${esc(c.name)} <small>(${esc(c.country)})</small></h2>
+    <div class="muted">${esc(c.sector)}</div>
     <p style="margin:10px 0">${esc(c.summary)}</p>
-    <div class="kw">${c.keywords.map((k) => `<span>#${esc(k)}</span>`).join('')}</div>
     <div class="kv">
       <div><span>현재가</span><b class="num">${fmtG(p)}</b></div>
       <div><span>지난 라운드</span><b>${chgHtml(change)}</b></div>
@@ -96,12 +95,22 @@ export function companyDetailHtml(c, { price, history, dividend, change } = {}) 
       <div><span>배당률</span><b class="num">${d ? ((d / p) * 100).toFixed(1) + '%' : '0%'}</b></div>
     </div>
     <h3>📈 가격 흐름</h3>
-    ${sparkline(history || [c.price], 640, 120)}
+    ${history && history.length > 1 ? sparkline(history, 640, 120) : '<p class="muted">첫 라운드 결과가 나오면 가격 흐름이 그려져요.</p>'}
     <h3>🔍 구체적으로 하는 일</h3>${list(c.works)}
     <h3>🚀 앞으로의 비전</h3>${list(c.vision)}`;
 }
 
 export const companyName = (id) => COMPANY_MAP[id]?.name ?? id;
+
+// 시세 전광판: 같은 내용을 두 번 이어 붙여 끊김 없이 흐르게 함
+export function tickerHtml(prices, changes) {
+  const items = Object.values(COMPANY_MAP).map((c) => {
+    const pct = changes?.[c.id]?.pct;
+    const mark = pct === undefined ? '' : `<span class="${cls(pct)}">${pct > 0 ? '▲' : pct < 0 ? '▼' : '–'} ${Math.abs(pct).toFixed(1)}%</span>`;
+    return `<span><b>${esc(c.name)}</b> ${fmt(prices[c.id])} G ${mark}</span>`;
+  }).join('');
+  return `<div class="track" aria-hidden="true">${items}${items}</div>`;
+}
 
 // 브라우저 기본 팝업(alert/confirm) 대신 쓰는 화면 안 대화상자
 export function ask(message, { ok = '확인', cancel = '취소' } = {}) {

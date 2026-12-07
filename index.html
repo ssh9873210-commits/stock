@@ -7,9 +7,32 @@
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
+  <header class="hero">
+    <div class="inner">
+      <div>
+        <h1>골드 주식 게임</h1>
+        <p>뉴스를 읽고 어떤 기업이 오르고 내릴지 판단해 보세요. 모두 10,000 G로 시작해요.</p>
+      </div>
+      <svg viewBox="0 0 220 160" role="img" aria-label="금화와 오르는 주가 그래프">
+        <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M10 130 L60 95 L95 112 L140 60 L175 74 L210 22" stroke="#f2b632" stroke-width="6"/>
+          <path d="M196 20 L211 21 L210 36" stroke="#f2b632" stroke-width="6"/>
+        </g>
+        <g>
+          <rect x="20" y="120" width="14" height="30" rx="3" fill="#ff8a8a"/>
+          <rect x="44" y="104" width="14" height="46" rx="3" fill="#8cc2ff"/>
+          <rect x="68" y="112" width="14" height="38" rx="3" fill="#ff8a8a"/>
+        </g>
+        <g transform="translate(150 118)">
+          <ellipse cx="0" cy="10" rx="34" ry="10" fill="#9a6a00"/>
+          <ellipse cx="0" cy="4" rx="34" ry="10" fill="#c98f12"/>
+          <ellipse cx="0" cy="-2" rx="34" ry="10" fill="#f2b632"/>
+          <text x="0" y="3" text-anchor="middle" font-size="12" font-weight="900" fill="#14213d">G</text>
+        </g>
+      </svg>
+    </div>
+  </header>
   <div class="landing">
-    <h1>📈 골드 주식 게임</h1>
-    <p class="muted">뉴스를 읽고, 어떤 기업이 오르고 내릴지 판단해 보세요. 모두 10,000 G로 시작해요.</p>
     <div class="cards">
       <form class="panel" id="join">
         <h2>🎒 학생 입장</h2>

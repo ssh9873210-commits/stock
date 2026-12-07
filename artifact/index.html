@@ -6,16 +6,11 @@
   <title>골드 주식 게임 체험판</title>
   <link rel="stylesheet" href="css/style.css">
   <style>
-    /* VOICE: 교실 게임, 밝고 또렷하게
-       IDEA: 증권사 앱과 수업용 진행판이 한 화면에
-       PICTURE: 실제로 돌아가는 진행자·학생 화면 자체
-       COLOUR and TYPE: 흰 바탕, 상승 빨강·하락 파랑, 남색 포인트 / 시스템 한글 글꼴
-       LAYOUT: 위쪽 전환 막대, 아래에 선택한 화면 */
-    .switch { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 18px; background: #1c2333; color: #fff; }
+    .switch { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 8px 20px; background: #0c1730; color: #fff; border-bottom: 1px solid rgba(242,182,50,.4); }
     .switch .brand { font-weight: 800; margin-right: auto; }
     .switch .brand small { font-weight: 500; opacity: .7; margin-left: 6px; }
     .switch button { border: 0; border-radius: 999px; min-height: 40px; padding: 6px 16px; font-weight: 700; background: rgba(255,255,255,.12); color: #fff; }
-    .switch button.on { background: #fff; color: #1c2333; }
+    .switch button.on { background: #f2b632; color: #14213d; }
     @media (max-width: 600px) { .switch .brand small { display: none; } }
   </style>
 </head>
@@ -46,18 +41,24 @@
     </div>
     <div id="playView" class="hidden">
       <header class="topbar" id="top"></header>
+      <div class="ticker" id="ticker"></div>
       <main>
-        <section class="panel" id="notice"></section>
-        <section class="panel hidden" id="news"></section>
         <section id="result" class="hidden"></section>
-        <section class="panel" id="market">
-          <div class="row" style="justify-content:space-between;margin-bottom:6px">
-            <h2 style="margin:0">🏢 기업 목록</h2>
-            <button class="btn sm line" id="typesBtn">👑🛡🚀🎲 유형 설명</button>
-          </div>
-          <div class="tabs" id="tabs"></div>
-          <div class="grid" id="grid"></div>
-        </section>
+        <div class="play-grid">
+          <aside>
+            <section class="panel notice" id="notice"></section>
+            <section class="panel hidden" id="news"></section>
+            <section class="panel" id="mine"></section>
+          </aside>
+          <section class="panel" id="market">
+            <div class="row" style="justify-content:space-between;margin-bottom:6px">
+              <h2 style="margin:0">🏢 기업 목록</h2>
+              <button class="btn sm line" id="typesBtn">👑🛡🚀🎲 유형 설명</button>
+            </div>
+            <div class="tabs" id="tabs"></div>
+            <div class="grid" id="grid"></div>
+          </section>
+        </div>
       </main>
     </div>
   </div>

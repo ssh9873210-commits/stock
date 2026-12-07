@@ -152,7 +152,7 @@ function renderTop() {
   const phase = { lobby: '대기 중', trading: '매매 중', closed: '마감', result: '결과 발표', ended: '게임 끝' }[state.phase];
   $('#htop').innerHTML = `
     <div class="title">🧑‍🏫 진행자</div>
-    <div class="stat"><b class="num" style="letter-spacing:3px;color:var(--brand)">${state.code}</b><span>입장 코드</span></div>
+    <div class="stat"><b class="num gold" style="letter-spacing:3px">${state.code}</b><span>입장 코드</span></div>
     <div class="stat"><b>${state.round} / ${state.totalRounds}</b><span>라운드</span></div>
     <span class="badge">${phase}</span>
     <div class="stat"><b>${players.size}명</b><span>참여</span></div>
@@ -170,7 +170,7 @@ function renderSetup() {
       <div class="panel">
         <h2>🎮 새 게임 만들기</h2>
         <div class="field"><label>라운드 수</label>
-          <select id="rounds"><option>6</option><option selected>7</option><option>8</option></select></div>
+          <select id="rounds">${[5, 6, 7, 8, 9, 10].map((n) => `<option ${n === 7 ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
         <div class="field"><label>매매 시간</label>
           <select id="secs"><option value="120">2분</option><option value="150" selected>2분 30초</option><option value="180">3분</option></select></div>
         <button class="btn big" id="create" style="width:100%">게임 만들기</button>
@@ -190,10 +190,10 @@ function renderMain() {
     el.innerHTML = `
       <div class="panel" style="text-align:center">
         <div class="muted">${t.mode === 'memory' ? '위쪽 [🎒 학생 화면]을 눌러 학생으로 참여해 보세요' : '학생들은 아래 주소로 들어와 입장 코드와 닉네임을 입력해요'}</div>
-        <div class="bigcode">${state.code}</div>
+        <div class="bigcode"><span>${state.code}</span></div>
         ${t.mode === 'memory' ? '' : `<div class="small muted" style="word-break:break-all">${esc(url)}</div>`}
         <div class="row" style="justify-content:center;margin-top:12px">
-          <label>라운드 <select id="rounds">${[6, 7, 8].map((n) => `<option ${n === state.totalRounds ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+          <label>라운드 <select id="rounds">${[5, 6, 7, 8, 9, 10].map((n) => `<option ${n === state.totalRounds ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
           <label>매매 시간 <select id="secs">${[[120, '2분'], [150, '2분 30초'], [180, '3분']].map(([v, l]) => `<option value="${v}" ${v === state.tradeSeconds ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
         </div>
       </div>

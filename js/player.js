@@ -6,7 +6,7 @@ import {
 import { getTransport } from './net.js';
 import { store } from './store.js';
 import {
-  $, esc, fmt, fmtG, cls, pctText, signG, chgHtml, typeBadge, newsHtml, sparkline,
+  $, esc, fmt, fmtG, cls, pctText, signG, chgHtml, typeBadge, newsHtml, tickerHtml,
   openModal, closeModal, toast, timeLeft, mmss, companyDetailHtml, companyName,
 } from './ui.js';
 
@@ -82,6 +82,8 @@ function render() {
   renderTop();
   renderNotice();
   renderNews();
+  renderMine();
+  renderTicker();
   renderResult();
   renderMarket();
 }
@@ -142,6 +144,29 @@ function renderNotice() {
     ended: ['🏁 게임이 끝났어요!', '모두 수고했어요. 최종 순위를 확인해 보세요.'],
   }[state.phase];
   n.innerHTML = `<h2 style="margin:0 0 4px">${msg[0]}</h2><div class="muted">${msg[1]}</div>`;
+}
+
+function renderTicker() {
+  const el = $('#ticker');
+  if (el) el.innerHTML = tickerHtml(prices(), state.changes);
+}
+
+function renderMine() {
+  const el = $('#mine');
+  if (!el) return;
+  const p = prices();
+  const ids = Object.keys(pf.holdings).filter((id) => pf.holdings[id] > 0);
+  const rows = ids.map((id) => {
+    const q = pf.holdings[id];
+    const value = q * p[id];
+    const profit = value - (pf.cost[id] || 0);
+    return `<div class="mine-row">
+      <b>${esc(COMPANY_MAP[id].name)}</b><span class="num">${fmtG(value)}</span>
+      <span class="sub">${fmt(q)}주 × ${fmtG(p[id])}</span><span class="sub ${cls(profit)} nowrap">${signG(profit)}</span>
+    </div>`;
+  }).join('');
+  el.innerHTML = `<h2>⭐ 내 주식</h2>${rows || '<div class="muted">아직 산 주식이 없어요. 오른쪽 기업 목록에서 골라 보세요.</div>'}
+    ${pf.loan ? `<div class="mine-row"><b>🏦 대출</b><span class="num down">−${fmtG(pf.loan)}</span><span class="sub">매 라운드 이자 ${fmtG(Math.round(pf.loan * LOAN_RATE))}</span></div>` : ''}`;
 }
 
 function renderNews() {
@@ -223,20 +248,16 @@ function renderMarket() {
     const div = state.dividends[c.id];
     return `<div class="card ${q ? 'owned' : ''}">
       <div class="head">
-        <div><div class="name">${c.flag} ${esc(c.name)}</div><div class="sector">${esc(c.sector)}</div></div>
-        ${typeBadge(c.type)}
+        <div class="name">${esc(c.name)} <small>(${esc(c.country)})</small></div>
+        <button class="info-btn" data-act="info" data-id="${c.id}">기업 정보 ›</button>
       </div>
-      <div class="kw">${c.keywords.map((k) => `<span>#${esc(k)}</span>`).join('')}</div>
-      <div class="price-row">
-        <div><div class="price num">${fmtG(p[c.id])}</div>${chgHtml(state.changes[c.id]?.pct)}</div>
-        ${sparkline(state.history[c.id])}
-      </div>
-      <div class="small muted">배당 ${div ? `1주당 ${div} G` : '없음'}</div>
-      ${q ? `<div class="own">보유 ${fmt(q)}주 · 평가 ${fmtG(value)} · <span class="${cls(profit)}">${signG(profit)}</span></div>` : ''}
+      <div class="sector">${esc(c.sector)}</div>
+      <div class="meta">${typeBadge(c.type)}<span class="small muted nowrap">배당 ${div ? `1주당 ${div} G` : '없음'}</span></div>
+      <div class="price-row"><span class="price">${fmtG(p[c.id])}</span>${chgHtml(state.changes[c.id]?.pct)}</div>
+      ${q ? `<div class="own">보유 ${fmt(q)}주 · 평가 ${fmtG(value)} · <span class="${cls(profit)} nowrap">${signG(profit)}</span></div>` : ''}
       <div class="actions">
-        <button class="btn sm buy" data-act="buy" data-id="${c.id}" ${trade ? '' : 'disabled'}>사기</button>
-        <button class="btn sm sell" data-act="sell" data-id="${c.id}" ${trade && q ? '' : 'disabled'}>팔기</button>
-        <button class="btn sm line" data-act="info" data-id="${c.id}">자세히</button>
+        <button class="btn buy" data-act="buy" data-id="${c.id}" ${trade ? '' : 'disabled'}>사기</button>
+        <button class="btn sell" data-act="sell" data-id="${c.id}" ${trade && q ? '' : 'disabled'}>팔기</button>
       </div>
     </div>`;
   }).join('') || '<div class="muted">아직 가진 주식이 없어요.</div>';
@@ -304,7 +325,7 @@ function showTrade(c, mode) {
   const own = () => pf.holdings[c.id] || 0;
   const maxQty = () => (mode === 'buy' ? Math.max(0, Math.floor(pf.gold / price)) : own());
   const m = openModal(`
-    <h2>${c.flag} ${esc(c.name)}</h2>
+    <h2>${esc(c.name)} <small>(${esc(c.country)})</small></h2>
     <div class="muted">현재가 <b class="num">${fmtG(price)}</b> · 보유 ${fmt(own())}주 · 내 골드 ${fmtG(pf.gold)}</div>
     <div class="seg"><button data-m="buy" class="buy">사기</button><button data-m="sell" class="sell">팔기</button></div>
     <div class="qty">
