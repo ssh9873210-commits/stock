@@ -63,7 +63,7 @@ def main():
             cur["special"] = {"c": NAME_TO_ID[m.group(1)], "extra": int(m.group(2))}
             continue
 
-    assert len(scenarios) == 50, len(scenarios)
+    assert len(scenarios) == 60, len(scenarios)
     for s in scenarios:
         assert s["body"] and s["effects"], s["id"]
     js = ("// 자동 생성 파일: docs/scenarios.md 를 고친 뒤 `python3 tools/build_scenarios.py` 로 다시 만드세요.\n"

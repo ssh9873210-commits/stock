@@ -3,7 +3,7 @@
 중학생 30~35명이 함께하는 주식 판단 게임입니다. 라운드마다 뉴스를 읽고 18개 기업의 주식을 사고팔며, 마감 후 뉴스에 따라 주가가 바뀌고 순위가 발표됩니다.
 
 - 기획서: [docs/plan.md](docs/plan.md)
-- 시나리오 50개: [docs/scenarios.md](docs/scenarios.md)
+- 시나리오 60개: [docs/scenarios.md](docs/scenarios.md)
 
 ## 화면
 

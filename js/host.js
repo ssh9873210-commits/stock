@@ -2,7 +2,7 @@
 import { COMPANIES, TYPES } from './data/companies.js';
 import { SCENARIOS } from './data/scenarios.js';
 import {
-  START_GOLD, GRADES, CATEGORIES, scenarioById, computeRound, settle, totalAsset, makeRanking, initialState,
+  START_TOTAL, GRADES, CATEGORIES, scenarioById, computeRound, settle, totalAsset, makeRanking, initialState,
 } from './engine.js';
 import { getTransport } from './net.js';
 import { store } from './store.js';
@@ -329,7 +329,7 @@ function renderSide() {
   }).join('');
   const ranking = (state.ranking || []).map((r) => `
     <tr><td>${r.rank <= 3 ? ['🥇', '🥈', '🥉'][r.rank - 1] : r.rank}</td><td class="nick" title="${esc(r.nickname)}">${esc(r.nickname)}</td>
-    <td class="r num">${fmt(r.total)}</td><td class="r ${cls(r.total - START_GOLD)}">${pctText(((r.total - START_GOLD) / START_GOLD) * 100)}</td></tr>`).join('');
+    <td class="r num">${fmt(r.total)}</td><td class="r ${cls(r.total - START_TOTAL)}">${pctText(((r.total - START_TOTAL) / START_TOTAL) * 100)}</td></tr>`).join('');
   el.innerHTML = `
     ${state.ranking?.length ? `<div class="panel"><h2>🏆 순위</h2><div style="max-height:420px;overflow:auto">
       <table><thead><tr><th>#</th><th>닉네임</th><th class="r">총자산</th><th class="r">수익률</th></tr></thead><tbody>${ranking}</tbody></table></div></div>` : ''}

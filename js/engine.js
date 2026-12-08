@@ -4,6 +4,9 @@ import { SCENARIOS } from './data/scenarios.js';
 import { QUIET } from './data/quiet.js';
 
 export const START_GOLD = 10000;
+// 모든 기업 주식 1주씩 들고 시작 → 시작 총자산 = 10,000 G + 주식 1주씩의 값
+export const START_SHARES = 1;
+export const START_TOTAL = START_GOLD + COMPANIES.reduce((a, c) => a + c.price * START_SHARES, 0);
 export const LOAN_AMOUNT = 3000;
 export const LOAN_RATE = 0.05;   // 매 라운드 5%
 export const MOOD_CAP = 6;       // 시장 분위기 최대 ±6%
@@ -16,7 +19,7 @@ export const GRADES = {
 };
 export const CATEGORIES = {
   '국제 정세': '🌍', '경제': '💰', '기술·산업': '💡',
-  '사회·문화': '🎭', '재난·건강': '🌪', '기업 소식': '🏢',
+  '사회·문화': '🎭', '재난·건강': '🌪', '기업 소식': '🏢', '민심·감정': '💗',
 };
 
 const SCENARIO_MAP = Object.fromEntries(SCENARIOS.map((s) => [s.id, s]));
@@ -161,7 +164,9 @@ export function initialState(code, { totalRounds = 7, tradeSeconds = 150 } = {})
 }
 
 export function newPortfolio() {
-  return { gold: START_GOLD, holdings: {}, cost: {}, loan: 0, loanUsed: false, submittedRound: 0, settledRound: 0 };
+  const holdings = {}, cost = {};
+  for (const c of COMPANIES) { holdings[c.id] = START_SHARES; cost[c.id] = c.price * START_SHARES; }
+  return { gold: START_GOLD, holdings, cost, loan: 0, loanUsed: false, submittedRound: 0, settledRound: 0 };
 }
 
 // 변동 표시: ⬆⬆ / ⬆ / ➖ / ⬇ / ⬇⬇

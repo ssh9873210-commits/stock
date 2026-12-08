@@ -2,8 +2,8 @@
 export const TYPES = {
   blue:   { icon: '👑', label: '우량주', mult: 0.7, noise: 1, desc: '크고 튼튼한 대표 기업. 큰 뉴스에도 덜 흔들려요.' },
   div:    { icon: '🛡', label: '배당주', mult: 0.6, noise: 1, desc: '크게 오르진 않지만 꾸준히 배당을 많이 줘요.' },
-  growth: { icon: '🚀', label: '성장주', mult: 1.2, noise: 3, desc: '미래가 기대되는 기업. 크게 오르기도, 떨어지기도 해요.' },
-  theme:  { icon: '🎲', label: '테마주', mult: 1.5, noise: 3, desc: '값이 싸고 뉴스에 따라 크게 출렁여요.' },
+  growth: { icon: '🚀', label: '성장주', mult: 1.0, noise: 3, desc: '미래가 기대되는 기업. 크게 오르기도, 떨어지기도 해요.' },
+  theme:  { icon: '🎲', label: '테마주', mult: 1.3, noise: 3, desc: '값이 싸고 뉴스에 따라 크게 출렁여요.' },
 };
 
 export const COMPANIES = [

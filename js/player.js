@@ -1,7 +1,7 @@
 // 학생 화면
 import { COMPANIES, COMPANY_MAP, TYPES, GLOSSARY } from './data/companies.js';
 import {
-  START_GOLD, LOAN_AMOUNT, LOAN_RATE, scenarioById, settle, stockValue, totalAsset, newPortfolio,
+  START_TOTAL, LOAN_AMOUNT, LOAN_RATE, scenarioById, settle, stockValue, totalAsset, newPortfolio,
 } from './engine.js';
 import { getTransport } from './net.js';
 import { store } from './store.js';
@@ -110,7 +110,7 @@ function renderTop() {
     <div class="spacer"></div>
     <div class="stat"><b class="num ${pf.gold < 0 ? 'down' : ''}">${fmtG(pf.gold)}</b><span>💰 골드</span></div>
     <div class="stat"><b class="num">${fmtG(sv)}</b><span>📦 주식 평가액</span></div>
-    <div class="stat"><b class="num ${cls(total - START_GOLD)}">${fmtG(total)}</b><span>🏆 총자산 (${pctText(((total - START_GOLD) / START_GOLD) * 100)})</span></div>
+    <div class="stat"><b class="num ${cls(total - START_TOTAL)}">${fmtG(total)}</b><span>🏆 총자산 (${pctText(((total - START_TOTAL) / START_TOTAL) * 100)})</span></div>
     ${myRank ? `<div class="stat"><b class="gold">${myRank.rank}등</b><span>🏅 내 순위 / ${state.ranking.length}명</span></div>` : ''}
     ${loanBtn}
     <button class="btn sm line" id="helpBtn">❓ 용어</button>`;
@@ -159,7 +159,7 @@ function rankRowsHtml(limit) {
       <td>${r.rank <= 3 ? ['🥇', '🥈', '🥉'][r.rank - 1] : r.rank}</td>
       <td class="nick" title="${esc(r.nickname)}">${esc(r.nickname)}</td>
       <td class="r num">${fmtG(r.total)}</td>
-      <td class="r ${cls(r.total - START_GOLD)}">${pctText(((r.total - START_GOLD) / START_GOLD) * 100)}</td>
+      <td class="r ${cls(r.total - START_TOTAL)}">${pctText(((r.total - START_TOTAL) / START_TOTAL) * 100)}</td>
     </tr>`).join('');
 }
 
@@ -217,7 +217,7 @@ function renderResult() {
   const ls = pf.lastSettle?.round === state.round ? pf.lastSettle : null;
 
   const divLines = ls?.detail?.length
-    ? ls.detail.map((d) => `<div>${esc(companyName(d.id))} ${d.qty}주 × ${d.per} G = <b class="up">+${fmt(d.amount)} G</b></div>`).join('')
+    ? `<div class="div-list">${ls.detail.map((d) => `<span>${esc(companyName(d.id))} <small>${d.qty}주 × ${d.per} G</small> <b class="up">+${fmt(d.amount)}</b></span>`).join('')}</div>`
     : '<div class="muted">받은 배당이 없어요. 배당을 주는 주식을 가지고 있으면 매 라운드 받을 수 있어요.</div>';
 
   const rows = COMPANIES.map((c) => ({ c, ch: state.changes[c.id] || {} }))
@@ -236,7 +236,7 @@ function renderResult() {
       <td>${r.rank <= 3 ? ['🥇', '🥈', '🥉'][r.rank - 1] : r.rank}</td>
       <td class="nick" title="${esc(r.nickname)}">${esc(r.nickname)}</td>
       <td class="r num">${fmtG(r.total)}</td>
-      <td class="r ${cls(r.total - START_GOLD)}">${pctText(((r.total - START_GOLD) / START_GOLD) * 100)}</td>
+      <td class="r ${cls(r.total - START_TOTAL)}">${pctText(((r.total - START_TOTAL) / START_TOTAL) * 100)}</td>
     </tr>`).join('');
 
   const ended = state.phase === 'ended';
@@ -245,8 +245,8 @@ function renderResult() {
       <h2>${ended ? '🏁 최종 결과' : `📊 라운드 ${state.round} 결과`}</h2>
       <div class="kv">
         <div><span>내 순위</span><b>${mine ? `${mine.rank}등 / ${ranking.length}명` : '-'}</b></div>
-        <div><span>총자산</span><b class="num ${cls(total - START_GOLD)}">${fmtG(total)}</b></div>
-        <div><span>수익률</span><b class="${cls(total - START_GOLD)}">${pctText(((total - START_GOLD) / START_GOLD) * 100)}</b></div>
+        <div><span>총자산</span><b class="num ${cls(total - START_TOTAL)}">${fmtG(total)}</b></div>
+        <div><span>수익률</span><b class="${cls(total - START_TOTAL)}">${pctText(((total - START_TOTAL) / START_TOTAL) * 100)}</b></div>
         <div><span>💰 받은 배당</span><b class="up">${ls ? signG(ls.div) : '0 G'}</b></div>
         ${ls?.interest ? `<div><span>🏦 대출 이자</span><b class="down">${signG(-ls.interest)}</b></div>` : ''}
         <div><span>🌫 시장 분위기</span><b class="${cls(state.mood)}">${pctText(state.mood || 0)}</b></div>
