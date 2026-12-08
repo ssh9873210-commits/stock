@@ -19,7 +19,7 @@ export const GRADES = {
 };
 export const CATEGORIES = {
   '국제 정세': '🌍', '경제': '💰', '기술·산업': '💡',
-  '사회·문화': '🎭', '재난·건강': '🌪', '기업 소식': '🏢', '민심·감정': '💗',
+  '사회·문화': '🎭', '재난·건강': '🌪', '기업 소식': '🏢', '민심·감정': '💗', '숨은 연결': '🔍',
 };
 
 const SCENARIO_MAP = Object.fromEntries(SCENARIOS.map((s) => [s.id, s]));
