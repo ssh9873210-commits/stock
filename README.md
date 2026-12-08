@@ -33,17 +33,22 @@ python3 -m http.server 8000
 
 ## Supabase 연결 (여러 기기에서 함께하기)
 
-1. [supabase.com](https://supabase.com) 에서 새 프로젝트를 만듭니다.
-2. 대시보드 → **SQL Editor** 에 `supabase/schema.sql` 내용을 붙여 넣고 실행합니다.
-3. **Project Settings → API** 에서 `Project URL` 과 `anon public` 키를 복사해 `js/config.js` 에 넣습니다.
-   - `service_role` 키는 절대 넣지 마세요.
+1. [supabase.com](https://supabase.com) 에서 무료 프로젝트를 만듭니다 (지역: Northeast Asia (Seoul)).
+2. **SQL Editor → New query** 에 `supabase/schema.sql` 전체를 붙여 넣고 **Run**. 마지막 결과에 `games`, `players` 두 줄이 보이면 성공입니다.
+3. **Project Settings → API Keys** 에서 공개 키(`sb_publishable_…` 또는 Legacy 탭의 `anon` 키)를, **Data API** 에서 `Project URL` 을 복사해 `js/config.js` 에 넣습니다.
+   - `secret` / `service_role` 키는 절대 넣지 마세요.
 4. 다시 배포하면 진행자 화면 위쪽 표시가 **온라인**으로 바뀝니다.
+
+- Supabase 라이브러리는 `js/vendor/supabase.js` 에 들어 있어 외부 CDN 없이 동작합니다.
+- 태블릿이 잠들었다 깨도 다시 연결될 때와 20초마다 최신 상태를 다시 읽어 맞춥니다.
+- 연결이 안 되면 화면 맨 위에 빨간 안내가 뜹니다.
+- 무료 프로젝트는 일주일 동안 쓰지 않으면 일시 정지됩니다. 수업 전날 대시보드에서 확인하고, 멈춰 있으면 **Restore** 를 누르세요.
 
 통신은 최소로 설계돼 있습니다: 게임 상태 1행을 모두가 실시간 구독하고, 학생은 입장 때와 매 라운드 마감 때만 한 번씩 보냅니다.
 
 ## GitHub Pages 배포
 
-1. 저장소 **Settings → Pages** 에서 Source를 `Deploy from a branch`, 브랜치를 선택하고 폴더는 `/ (root)` 로 둡니다.
+1. 저장소 **Settings → Pages** 에서 Source를 `Deploy from a branch`, 브랜치를 `claude/cool-hamilton-flcjx4`, 폴더는 `/ (root)` 로 두고 Save.
 2. 몇 분 뒤 `https://<계정>.github.io/<저장소>/` 주소가 생깁니다.
    - 학생: `…/index.html` (진행자 화면 로비에 코드가 들어간 주소가 표시돼요)
    - 진행자: `…/host.html`

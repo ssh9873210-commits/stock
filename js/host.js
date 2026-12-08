@@ -46,7 +46,7 @@ async function attach() {
   unsubPlayers?.();
   players = new Map((await t.listPlayers(state.code)).map((r) => [r.nickname, r]));
   unsubPlayers = t.onPlayers(state.code, (rows, full) => {
-    if (full) players = new Map(rows.map((r) => [r.nickname, r]));
+    if (full) players = new Map(rows.filter((r) => !state.kicked.includes(r.nickname)).map((r) => [r.nickname, r]));
     else rows.forEach((r) => { if (!state.kicked.includes(r.nickname)) players.set(r.nickname, r); });
     renderSide();
     if (state.phase === 'closed') renderMain();
