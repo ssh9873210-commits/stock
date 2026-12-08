@@ -39,7 +39,7 @@ export const COMPANIES = [
   },
   {
     id: 'C', name: 'C전자', flag: '🇰🇷', country: '대한민국', sector: '반도체 · IT 가전',
-    type: 'blue', price: 1200, dividend: 10, keywords: ['반도체', 'AI', '스마트폰', '수출'],
+    type: 'blue', price: 1150, dividend: 10, keywords: ['반도체', 'AI', '스마트폰', '수출'],
     summary: '전자기기의 두뇌인 반도체와 스마트폰, AI 가전제품을 만드는 전자 기업.',
     works: [
       ['전자기기의 두뇌·기억장치(반도체) 생산', '스마트폰, 컴퓨터, 대형 인공지능(AI) 서버가 빠르게 계산하고 정보를 저장할 수 있게 해주는 핵심 부품인 반도체를 만듭니다.'],
@@ -144,7 +144,7 @@ export const COMPANIES = [
   },
   {
     id: 'J', name: 'J섬유', flag: '🇯🇵', country: '일본', sector: '섬유 · 첨단 소재 · 패션',
-    type: 'theme', price: 120, dividend: 0, keywords: ['방탄복', '탄소섬유', '패션', '타이어'],
+    type: 'theme', price: 110, dividend: 0, keywords: ['방탄복', '탄소섬유', '패션', '타이어'],
     summary: '의류용 원단부터 자동차 타이어 코드와 방탄복용 특수 슈퍼섬유까지 만드는 첨단 소재 기업.',
     works: [
       ['고기능성 의류 원단 및 패션 소재 생산', '땀을 빠르게 말리고 잘 늘어나는 스포츠웨어용 기능성 원단(스판덱스 등)과 친환경 재활용 섬유를 만들어 전 세계 의류 브랜드에 공급합니다.'],
@@ -174,7 +174,7 @@ export const COMPANIES = [
   },
   {
     id: 'L', name: 'L게임즈', flag: '🇨🇳', country: '중국', sector: '게임 · e스포츠 · 디지털 콘텐츠',
-    type: 'growth', price: 550, dividend: 0, keywords: ['게임', 'e스포츠', '중국', '청소년'],
+    type: 'growth', price: 520, dividend: 0, keywords: ['게임', 'e스포츠', '중국', '청소년'],
     summary: '글로벌 인기 PC·콘솔·모바일 게임을 개발하고, 전 세계 e스포츠 대회를 여는 디지털 게임 기업.',
     works: [
       ['글로벌 모바일·PC 대작 게임 개발 및 배급', '스마트폰과 컴퓨터에서 전 세계 수억 명이 동시에 접속해 즐길 수 있는 오픈월드 역할수행게임(RPG), 팀 대전 슈팅 게임, 전략 게임을 만들고 배급합니다.'],
@@ -189,7 +189,7 @@ export const COMPANIES = [
   },
   {
     id: 'M', name: 'M에너지', flag: '🇳🇴', country: '노르웨이', sector: '전통 에너지 · 신재생에너지 · 미래 전력망',
-    type: 'blue', price: 850, dividend: 13, keywords: ['석유', '유가', '전기', '신재생'],
+    type: 'blue', price: 800, dividend: 13, keywords: ['석유', '유가', '전기', '신재생'],
     summary: '석유·가스 공급부터 해상풍력, 수소, 소형 원전(SMR)까지 아우르는 종합 에너지 기업.',
     works: [
       ['석유·천연가스 정제 및 에너지 공급', '해외 유전·가스전에서 자원을 확보해 자동차 연료, 난방용 가스, 산업용 전력을 안정적으로 생산하고 공급합니다.'],
@@ -219,7 +219,7 @@ export const COMPANIES = [
   },
   {
     id: 'O', name: 'O소셜', flag: '🇺🇸', country: '미국', sector: '소셜 미디어 · 메신저 · AI 플랫폼',
-    type: 'growth', price: 1000, dividend: 2, keywords: ['SNS', '광고', '개인정보', 'AI비서'],
+    type: 'growth', price: 950, dividend: 2, keywords: ['SNS', '광고', '개인정보', 'AI비서'],
     summary: '전 세계 수십억 명이 쓰는 SNS와 메신저를 운영하고, AI 비서와 가상현실 기기를 개발하는 IT 기업.',
     works: [
       ['글로벌 SNS 및 메신저 플랫폼 운영', '전 세계 사람들이 사진, 짧은 동영상(숏폼), 일상을 공유하고 실시간으로 대화를 나누는 대표 소셜 네트워크 앱과 메신저를 무료로 제공합니다.'],
@@ -234,7 +234,7 @@ export const COMPANIES = [
   },
   {
     id: 'P', name: 'P금융', flag: '🇺🇸', country: '미국', sector: '금융 · 은행 · 핀테크',
-    type: 'blue', price: 750, dividend: 12, keywords: ['은행', '금리', '카드', '투자'],
+    type: 'blue', price: 720, dividend: 12, keywords: ['은행', '금리', '카드', '투자'],
     summary: '예금과 대출, 카드 결제부터 스마트폰 모바일 뱅킹과 자산 관리까지 제공하는 종합 금융 기업.',
     works: [
       ['예금·적금 및 대출 서비스 운영', '개인과 기업이 돈을 안전하게 맡기면 이자를 주고, 집을 사거나 사업을 키울 때 필요한 자금을 빌려주어 이자 수익을 올립니다.'],

@@ -166,7 +166,7 @@ function renderTop() {
 
 function renderSetup() {
   $('#app').innerHTML = `
-    <div class="landing" style="padding-top:10px">
+    <div class="landing setup">
       <div class="panel">
         <h2>🎮 새 게임 만들기</h2>
         <div class="field"><label>라운드 수</label>

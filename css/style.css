@@ -309,6 +309,7 @@ select { padding: 6px 10px; font-size: 16px; }
 @media (max-width: 640px) { .hero .inner { grid-template-columns: 1fr; } .hero svg { max-width: 180px; } }
 .landing { max-width: 960px; margin: -60px auto 0; padding: 0 20px 40px; }
 .landing .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px; }
+.landing.setup { margin-top: 28px; max-width: 600px; }
 .landing .cards.solo { grid-template-columns: minmax(0, 440px); justify-content: center; }
 .code-input { letter-spacing: 8px; text-align: center; font-family: var(--game); font-size: 26px !important; }
 
@@ -337,10 +338,15 @@ select { padding: 6px 10px; font-size: 16px; }
 .sc .t { font-weight: 700; color: var(--ink); }
 .sc .eff { font-size: 12px; color: var(--muted); margin-top: 4px; }
 .podium { display: flex; justify-content: center; align-items: flex-end; gap: 16px; margin: 10px 0 20px; }
-.podium div { border-radius: 18px 18px 0 0; width: 180px; text-align: center; padding: 12px; color: #2a1800; border: 2px solid rgba(60, 35, 15, .3); }
+.podium > div { border-radius: 18px 18px 0 0; width: 180px; text-align: center; padding: 12px; color: #2a1800; border: 2px solid rgba(60, 35, 15, .3); }
 .podium .p1 { height: 220px; background: linear-gradient(180deg, #ffe27a, #e0a21a); }
 .podium .p2 { height: 175px; background: linear-gradient(180deg, #f4f5f8, #b3b9c6); }
 .podium .p3 { height: 145px; background: linear-gradient(180deg, #ffcfa6, #cf7a3a); }
+.final-me { font-size: 19px; margin: 6px 0 4px; }
+.modal .podium { gap: 10px; }
+.modal .podium > div { width: min(170px, 31%); padding: 10px 6px; }
+.modal .podium .p1 { height: 190px; } .modal .podium .p2 { height: 155px; } .modal .podium .p3 { height: 130px; }
+.modal .podium .nick { font-size: 20px; overflow-wrap: anywhere; }
 .podium .medal { font-size: 42px; }
 .podium .nick { font-family: var(--game); font-size: 24px; }
 

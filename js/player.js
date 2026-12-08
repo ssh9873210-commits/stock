@@ -77,6 +77,24 @@ async function onState(next) {
   render();
 }
 
+// ---------- 게임 끝: 최종 순위 팝업 ----------
+let endShown = false;
+function showFinal() {
+  // 체험판에서 학생 화면이 숨겨져 있으면 보일 때까지 기다렸다가 띄움
+  if ($('#market')?.offsetParent === null) { setTimeout(showFinal, 500); return; }
+  const r = state.ranking;
+  const mine = r.find((x) => x.nickname === me.nickname);
+  const pod = (i, medal, c) => r[i] ? `<div class="${c}"><div class="medal">${medal}</div><div class="nick">${esc(r[i].nickname)}</div><div class="num">${fmtG(r[i].total)}</div></div>` : '';
+  openModal(`<div style="text-align:center">
+      <h2 style="padding:0">🏁 게임 끝! 최종 순위</h2>
+      ${mine ? `<p class="final-me">나는 <b>${mine.rank}등</b> / ${r.length}명 · 총자산 <b class="${cls(mine.total - START_TOTAL)}">${fmtG(mine.total)}</b>
+        (<span class="${cls(mine.total - START_TOTAL)}">${pctText(((mine.total - START_TOTAL) / START_TOTAL) * 100)}</span>)</p>` : ''}
+      <div class="podium">${pod(1, '🥈', 'p2')}${pod(0, '🥇', 'p1')}${pod(2, '🥉', 'p3')}</div>
+    </div>
+    <table><thead><tr><th>순위</th><th>닉네임</th><th class="r">총자산</th><th class="r">수익률</th></tr></thead><tbody>${rankRowsHtml(999)}</tbody></table>
+    <p class="muted small" style="text-align:center;margin:12px 0 0">모두 수고했어요! 👏</p>`);
+}
+
 // ---------- 그리기 ----------
 function render() {
   renderTop();
@@ -84,6 +102,7 @@ function render() {
   renderNews();
   renderMine();
   renderRank();
+  if (state.phase === 'ended' && state.ranking?.length && !endShown) { endShown = true; showFinal(); }
   renderResult();
   renderMarket();
 }
@@ -242,7 +261,8 @@ function renderResult() {
   const ended = state.phase === 'ended';
   el.innerHTML = `
     <div class="panel">
-      <h2>${ended ? '🏁 최종 결과' : `📊 라운드 ${state.round} 결과`}</h2>
+      <h2 class="row" style="justify-content:space-between">${ended ? '🏁 최종 결과' : `📊 라운드 ${state.round} 결과`}
+        ${ended ? '<button class="btn sm" id="finalBtn">🏆 최종 순위 보기</button>' : ''}</h2>
       <div class="kv">
         <div><span>내 순위</span><b>${mine ? `${mine.rank}등 / ${ranking.length}명` : '-'}</b></div>
         <div><span>총자산</span><b class="num ${cls(total - START_TOTAL)}">${fmtG(total)}</b></div>
@@ -262,6 +282,8 @@ function renderResult() {
         <table><thead><tr><th>순위</th><th>닉네임</th><th class="r">총자산</th><th class="r">수익률</th></tr></thead><tbody>${rankRows || '<tr><td colspan="4" class="muted">순위 계산 중</td></tr>'}</tbody></table>
       </div>
     </div>`;
+  const fb = el.querySelector('#finalBtn');
+  if (fb) fb.onclick = showFinal;
 }
 
 function renderMarket() {
