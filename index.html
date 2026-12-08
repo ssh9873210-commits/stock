@@ -36,7 +36,7 @@
     </div>
   </header>
   <div class="landing">
-    <div class="cards">
+    <div class="cards solo">
       <form class="panel" id="join">
         <h2>🎒 학생 입장</h2>
         <div class="field">
@@ -49,13 +49,8 @@
         </div>
         <div class="err" id="err"></div>
         <button class="btn big" style="width:100%">입장하기</button>
+        <p class="small muted" id="mode" style="margin:12px 0 0;text-align:center"></p>
       </form>
-      <div class="panel">
-        <h2>🧑‍🏫 진행자</h2>
-        <p class="muted">게임을 만들고 입장 코드를 학생들에게 알려 주세요. 라운드마다 뉴스를 고르고, 매매를 마감하고, 순위를 발표해요.</p>
-        <a class="btn big ghost" style="width:100%;text-decoration:none" href="host.html">진행자 화면 열기</a>
-        <p class="small muted" id="mode" style="margin-top:14px"></p>
-      </div>
     </div>
   </div>
   <script type="module">
@@ -70,8 +65,8 @@
 
     const t = await getTransport();
     $('#mode').textContent = t.mode === 'local'
-      ? '⚠ 로컬 모드: 같은 브라우저의 탭끼리만 연결돼요 (혼자 시험용). Supabase를 연결하면 여러 기기에서 함께할 수 있어요.'
-      : '🟢 온라인 모드 (Supabase 연결됨)';
+      ? '⚠ 로컬 모드 (혼자 시험용)'
+      : '🟢 서버 연결됨';
 
     $('#join').addEventListener('submit', async (e) => {
       e.preventDefault();
