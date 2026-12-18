@@ -302,7 +302,6 @@ function renderMarket() {
         <div class="name">${esc(c.name)} <small>(${esc(c.country)})</small></div>
         <button class="info-btn" data-act="info" data-id="${c.id}">기업 정보 ›</button>
       </div>
-      <div class="sector">${esc(c.sector)}</div>
       <div class="meta">${typeBadge(c.type)}<span class="small muted nowrap">배당 ${div ? `1주당 ${div} G` : '없음'}</span></div>
       <div class="price-row"><span class="price">${fmtG(p[c.id])}</span>${chgHtml(state.changes[c.id]?.pct)}</div>
       ${q ? `<div class="own">보유 ${fmt(q)}주 · 평가 ${fmtG(value)} · <span class="${cls(profit)} nowrap">${signG(profit)}</span></div>` : ''}
